@@ -9,17 +9,16 @@ full screen, so the device does almost no work and sips battery.
 
 Website: <https://tokpaper.com> · Source: <https://github.com/raman164/tokpaper>
 
+<p align="center"><b>Android tablet</b></p>
 <p align="center">
-  <img src="docs/img/tab-overview.png" alt="Overview screen on an Android tablet" width="360">
-</p>
-
-<p align="center">
+  <img src="docs/img/tab-overview.png" alt="Overview screen on an Android tablet" width="260">
   <img src="docs/img/tab-engines.png" alt="LLM engines screen with live tok/s" width="260">
   <img src="docs/img/home.png" alt="Home Assistant screen with tap-to-toggle rows" width="260">
-  <img src="docs/img/kobo-colour.png" alt="Colour e-ink theme on a Kobo Libra Colour" width="260">
 </p>
 
+<p align="center"><b>Kobo Libra Colour (e-ink)</b></p>
 <p align="center">
+  <img src="docs/img/kobo-colour.png" alt="Overview screen on a Kobo Libra Colour" width="260">
   <img src="docs/img/kobo-gpus.png" alt="GPUs screen on a Kobo Libra Colour" width="260">
   <img src="docs/img/kobo-weather.png" alt="Weather screen on a Kobo Libra Colour" width="260">
 </p>
