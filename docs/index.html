@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TokPaper: your homelab and local AI, on any e-reader</title>
+<meta name="description" content="TokPaper turns any KOReader e-reader or tablet into a calm homelab, local-AI and smart-home dashboard: live tokens per second, GPUs, Proxmox, services, Home Assistant and weather. Free, open source, LAN-only.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://tokpaper.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="TokPaper">
+<meta property="og:title" content="TokPaper: your homelab and local AI, on any e-reader">
+<meta property="og:description" content="Live tok/s per LLM engine, GPUs, Proxmox, Home Assistant and weather on a KOReader e-reader or tablet. Free and open source.">
+<meta property="og:url" content="https://tokpaper.com/">
+<meta property="og:image" content="https://tokpaper.com/img/tab-overview.png">
+<meta property="og:image:alt" content="TokPaper overview screen on a tablet">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23111'/%3E%3Cpath d='M8 9h16v3h-6.5v12h-3V12H8z' fill='%234cc0ff'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#fbfaf6;--ink:#111;--mute:#555;--line:#d9d6cc;--card:#fff;--acc:#0a63a0;--accfg:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--ink:#ececec;--mute:#9a9a9a;--line:#262626;--card:#0b0b0b;--acc:#4cc0ff;--accfg:#000}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:hidden}
+a{color:var(--acc)}
+.w{max-width:1040px;margin:0 auto;padding:0 20px}
+header.top{padding:20px 0;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.logo{font-weight:700;letter-spacing:.02em;color:var(--ink);text-decoration:none;font-size:1.1rem}
+.logo b{color:var(--acc)}
+nav a{margin-left:16px;color:var(--mute);text-decoration:none;font-size:.95rem}
+.hero{padding:40px 0 56px;text-align:center}
+h1{font-size:clamp(2rem,7vw,3.4rem);line-height:1.1;margin:0 0 18px;letter-spacing:-.02em;font-weight:700}
+.lead{max-width:34em;margin:0 auto 28px;color:var(--mute);font-size:1.1rem}
+.btns{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.btn{display:inline-block;padding:12px 22px;border-radius:8px;border:2px solid var(--acc);text-decoration:none;font-weight:600;color:var(--acc)}
+.btn.p{background:var(--acc);color:var(--accfg)}
+.hero img{margin:44px auto 0;max-width:min(100%,360px);height:auto;border:1px solid var(--line);border-radius:14px}
+section{padding:48px 0;border-top:1px solid var(--line)}
+h2{font-size:1.6rem;margin:0 0 8px;letter-spacing:-.01em}
+.sub{color:var(--mute);margin:0 0 28px;max-width:38em}
+.gal{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px}
+.gal figure{margin:0}
+.gal img{width:100%;height:auto;border:1px solid var(--line);border-radius:12px;display:block}
+figcaption{color:var(--mute);font-size:.9rem;margin-top:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.card h3{margin:0 0 6px;font-size:1.05rem}
+.card h3:before{content:"";display:inline-block;width:8px;height:8px;background:var(--acc);border-radius:50%;margin-right:9px;vertical-align:middle}
+.card p{margin:0;color:var(--mute);font-size:.95rem}
+table{border-collapse:collapse;width:100%;max-width:640px}
+td,th{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600;font-size:.9rem}
+ol.steps{padding-left:1.2em;margin:0 0 20px;max-width:40em}
+ol.steps li{margin-bottom:8px}
+pre{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;max-width:100%}
+footer{border-top:1px solid var(--line);padding:32px 0 48px;color:var(--mute);font-size:.95rem;text-align:center}
+</style>
+</head>
+<body>
+<div class="w">
+<header class="top">
+<a class="logo" href="/">Tok<b>Paper</b></a>
+<nav><a href="#features">Features</a><a href="#devices">Devices</a><a href="#start">Quick start</a></nav>
+</header>
+
+<main>
+<div class="hero">
+<h1>Your homelab and local AI, on any e&#8209;reader.</h1>
+<p class="lead">TokPaper turns an old Kindle, Kobo or tablet running KOReader into a calm, always-on dashboard. A small server draws the screens; the device just shows them, so it barely uses any battery.</p>
+<div class="btns">
+<a class="btn p" href="https://github.com/raman164/tokpaper">Get it on GitHub</a>
+<a class="btn" href="https://github.com/raman164/tokpaper/releases/latest">Download plugin</a>
+</div>
+<img src="img/tab-overview.png" width="360" height="576" alt="TokPaper overview screen on a tablet showing GPU load, engines and services with demo data">
+</div>
+
+<section id="screens">
+<h2>Screens</h2>
+<p class="sub">Tap the right edge for the next screen, the left for the previous one. All shots use built-in demo data.</p>
+<div class="gal">
+<figure><img src="img/tab-engines.png" width="400" height="640" loading="lazy" alt="LLM engines screen with live tokens per second for each engine"><figcaption>LLM engines, live tok/s</figcaption></figure>
+<figure><img src="img/home.png" width="400" height="640" loading="lazy" alt="Home Assistant screen with tap-to-toggle rows grouped by area"><figcaption>Home Assistant, tap to toggle</figcaption></figure>
+<figure><img src="img/kobo-colour.png" width="400" height="532" loading="lazy" alt="Colour e-ink theme on a Kobo Libra Colour"><figcaption>Colour e-ink on a Kobo</figcaption></figure>
+</div>
+</section>
+
+<section id="features">
+<h2>What it shows</h2>
+<p class="sub">Everything on your LAN that you would otherwise check in five different tabs.</p>
+<div class="grid">
+<div class="card"><h3>Live tok/s per engine</h3><p>vLLM, llama.cpp, Ollama, Seppia and any OpenAI-compatible server, with model, queue and cache stats where reported.</p></div>
+<div class="card"><h3>GPUs</h3><p>VRAM, load, temperature, power and fan for NVIDIA cards, local or remote via a tiny agent. Plus RAM, load and disk.</p></div>
+<div class="card"><h3>Proxmox</h3><p>Nodes, VMs, containers and storage through a read-only API token.</p></div>
+<div class="card"><h3>Service checks</h3><p>TCP and HTTP checks with latency, grouped, with failures called out.</p></div>
+<div class="card"><h3>Home Assistant</h3><p>Lights, plugs, switches, doors, locks and power. Optional tap to toggle, with ask-first and display-only guards for devices you want protected.</p></div>
+<div class="card"><h3>Weather</h3><p>Now, next 24 hours, 7-day forecast, sunrise and sunset. No API key needed.</p></div>
+<div class="card"><h3>E-ink themes, burn-in shift</h3><p>Dark (AMOLED), paper (black and white) and paper-color (Kaleido). Content drifts a few pixels to protect the screen.</p></div>
+<div class="card"><h3>Auto-discovery</h3><p>The plugin finds the server on your Wi-Fi. No typing addresses on an e&#8209;reader.</p></div>
+<div class="card"><h3>Phone setup page</h3><p>Scan your network, tick what to show, press Save. Protected by a PIN. No TOML editing required.</p></div>
+<div class="card"><h3>LAN-only, no cloud</h3><p>Runs on your own machine. No account, no telemetry, nothing leaves your network.</p></div>
+</div>
+</section>
+
+<section id="devices">
+<h2>Supported devices</h2>
+<p class="sub">If KOReader runs on it, TokPaper does.</p>
+<table>
+<tr><th>Device</th><th>Notes</th></tr>
+<tr><td>Kindle (jailbroken)</td><td>Black and white, paper theme</td></tr>
+<tr><td>Kobo</td><td>Black and white, or colour (Libra Colour, Clara Colour)</td></tr>
+<tr><td>PocketBook</td><td>Via KOReader</td></tr>
+<tr><td>Android phones and tablets</td><td>Dark theme, fast refresh</td></tr>
+</table>
+</section>
+
+<section id="start">
+<h2>Quick start</h2>
+<p class="sub">You need one always-on machine on your LAN: a homelab box, a Raspberry Pi or a NAS.</p>
+<ol class="steps">
+<li><strong>Start the server.</strong> Docker Compose prints a setup URL and PIN.</li>
+<li><strong>Open the setup page</strong> on your phone, enter the PIN, scan, tick, Save.</li>
+<li><strong>Install the plugin</strong> in KOReader, then Tools, TokPaper, Find server automatically.</li>
+</ol>
+<pre><code>git clone https://github.com/raman164/tokpaper.git
+cd tokpaper
+mkdir -p config
+docker compose up -d
+docker compose logs tokpaper   # setup URL and PIN</code></pre>
+<p>Full instructions, configuration reference and CLI are in the <a href="https://github.com/raman164/tokpaper#readme">README</a>.</p>
+</section>
+</main>
+</div>
+
+<footer>
+<div class="w">Free &amp; open source &middot; AGPL-3.0-or-later &middot; <a href="https://github.com/raman164/tokpaper">GitHub</a></div>
+</footer>
+</body>
+</html>
