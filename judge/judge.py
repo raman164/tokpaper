@@ -1239,6 +1239,44 @@ def _():
     assert st2.snapshot == demo, "must keep last good snapshot"
 
 
+@check("server", "view: /view page (self-contained, iOS meta, wake lock, hits), icon 180x180, manifest")
+def _():
+    import re
+    S = mod("server"); D = mod("demo")
+    st = S.State(snapshot_fn=lambda: D.demo_snapshot(), refresh_s=15); st.refresh()
+    srv = S.make_server("127.0.0.1", 0, st)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = "http://127.0.0.1:%d" % srv.server_address[1]
+    def get(path):
+        try:
+            with urllib.request.urlopen(base + path, timeout=30) as r: return r.status, r.headers, r.read()
+        except urllib.error.HTTPError as e: return e.code, e.headers, e.read()
+    try:
+        c, hd, b = get("/view")
+        assert c == 200 and hd.get("Content-Type", "").startswith("text/html"), (c, hd.get("Content-Type"))
+        assert hd.get("Cache-Control") == "no-store" and hd.get("X-Content-Type-Options") == "nosniff"
+        t = b.decode("utf-8")
+        assert len(b) <= 40 * 1024, len(b)
+        assert not re.search(r"https?://", t), "external URL in view.html"
+        assert "window.confirm" not in t, "use an in-page dialog, not window.confirm"
+        for need in ("apple-mobile-web-app-capable", "viewport-fit=cover", "/view/icon.png", "/view/manifest.json",
+                     "/api/screens.json", "/screen/", "shift=auto", "devicePixelRatio", "wakeLock", "visibilitychange",
+                     "/api/home/hits.json", "/api/home/toggle", "X-TokPaper", "SPDX-License-Identifier"):
+            assert need in t, "view.html lacks " + need
+        c, hd, b = get("/view/icon.png")
+        from PIL import Image
+        im = Image.open(io.BytesIO(b)); assert c == 200 and hd.get("Content-Type") == "image/png" and im.size == (180, 180)
+        c, hd, b = get("/view/manifest.json"); m = json.loads(b)
+        assert c == 200 and m.get("start_url") == "/view" and m.get("display") == "standalone" and m["icons"][0]["src"] == "/view/icon.png"
+        c, _, _ = get("/view/nope"); assert c == 404
+    finally:
+        srv.shutdown()
+    import tokpaper
+    assert os.path.isfile(os.path.join(os.path.dirname(tokpaper.__file__), "web", "view.html"))
+    r = open(os.path.join(ROOT, "README.md")).read()
+    assert "/view" in r and "Add to Home Screen" in r, "README lacks the browser/iPad section"
+
+
 @check("server", "cli: render --demo writes the PNG; serve/render listed in help")
 def _():
     d = tempfile.mkdtemp(); out = os.path.join(d, "o.png")

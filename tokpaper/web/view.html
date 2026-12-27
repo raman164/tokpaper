@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later
+     Copyright (C) 2026 TokPaper contributors -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="/view/icon.png">
+<link rel="manifest" href="/view/manifest.json">
+<title>TokPaper</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none}
+body{position:fixed;inset:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none;color:#eee;font:16px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#stage{position:absolute;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);box-sizing:border-box}
+#img{width:100%;height:100%;object-fit:contain;display:block;-webkit-user-drag:none}
+#off{position:absolute;top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));background:#400;color:#fcc;font-size:12px;padding:3px 8px;border-radius:10px;opacity:.85;display:none}
+#toast{position:absolute;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#222;color:#fff;border:1px solid #444;padding:8px 14px;border-radius:10px;display:none;max-width:80%;text-align:center}
+#ov,#dlg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.6)}
+#ov.on,#dlg.on{display:flex}
+.card{background:#111;border:1px solid #333;border-radius:14px;padding:18px;min-width:260px;max-width:86%;text-align:center}
+.card h1{font-size:18px;margin:0 0 4px;color:#4cc0ff}
+.card p{margin:6px 0 12px;color:#9aa;font-size:14px}
+.card button{font:inherit;font-weight:600;min-height:44px;min-width:84px;margin:4px;padding:6px 14px;border-radius:8px;border:1px solid #4cc0ff;background:transparent;color:#4cc0ff}
+.card button.sel,.card button.pri{background:#4cc0ff;color:#001018}
+</style>
+</head>
+<body>
+<div id="stage"><img id="img" alt="TokPaper" draggable="false"></div>
+<div id="off">offline</div>
+<div id="toast"></div>
+<div id="ov"><div class="card">
+<h1 id="ovname">TokPaper</h1>
+<div id="themes"><button data-t="dark">dark</button><button data-t="paper">paper</button><button data-t="paper-color">paper-color</button></div>
+<div><button id="fs" style="display:none">Fullscreen</button><button id="ovclose">Close</button></div>
+<p id="ioshint" style="display:none">Share, then Add to Home Screen</p>
+</div></div>
+<div id="dlg"><div class="card">
+<h1 id="dtext">Confirm</h1>
+<div><button id="dno">Cancel</button><button id="dyes" class="pri">OK</button></div>
+</div></div>
+<script>
+(function () {
+  "use strict";
+  var THEMES = ["dark", "paper", "paper-color"];
+  var img = document.getElementById("img");
+  var q = new URLSearchParams(location.search);
+  var screens = [], idx = 0, refreshS = 10, timer = null, gen = 0;
+  var hits = [], hitsFor = "", toggleUntil = 0, imgW = 0, imgH = 0, reqW = 0, reqH = 0;
+  var wake = null, toastT = null, dlgOpen = false;
+
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
+  function sstore(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) {} return null; }
+
+  var theme = q.get("theme");
+  if (THEMES.indexOf(theme) < 0) theme = store("tokpaper.theme");
+  if (THEMES.indexOf(theme) < 0) theme = "dark";
+  store("tokpaper.theme", theme);
+
+  function size() {
+    var dpr = window.devicePixelRatio || 1;
+    var w = Math.round(window.innerWidth * dpr), h = Math.round(window.innerHeight * dpr);
+    var m = Math.max(w, h);
+    if (m > 4096) { w = Math.round(w * 4096 / m); h = Math.round(h * 4096 / m); }
+    return [Math.max(200, w), Math.max(200, h)];
+  }
+  function cur() { return screens[idx] || ""; }
+  function toast(msg) {
+    var t = document.getElementById("toast");
+    t.textContent = msg; t.style.display = "block";
+    clearTimeout(toastT); toastT = setTimeout(function () { t.style.display = "none"; }, 2500);
+  }
+  function offline(on) { document.getElementById("off").style.display = on ? "block" : "none"; }
+
+  function qs(w, h) { return "w=" + w + "&h=" + h + "&theme=" + encodeURIComponent(theme) + "&shift=auto"; }
+
+  // Double-buffered load: the visible <img> only changes once the new one has fully decoded.
+  function load() {
+    var name = cur();
+    if (!name) return;
+    var my = ++gen, s = size(), w = s[0], h = s[1];
+    var url = "/screen/" + encodeURIComponent(name) + ".png?" + qs(w, h) + "&t=" + Date.now();
+    var nb = new Image();
+    nb.onload = function () {
+      if (my !== gen) return;
+      img.src = nb.src; imgW = nb.naturalWidth || w; imgH = nb.naturalHeight || h; reqW = w; reqH = h;
+      offline(false);
+      document.getElementById("ovname").textContent = name;
+      loadHits(name, w, h);
+    };
+    nb.onerror = function () {
+      if (my !== gen) return;
+      offline(true);
+      fetch(url, { cache: "no-store" }).then(function (r) {
+        if (r.status === 400 || r.status === 404) loadScreens(true);
+      }).catch(function () {});
+    };
+    nb.src = url;
+  }
+
+  function loadHits(name, w, h) {
+    if (name !== "home") { hits = []; hitsFor = ""; return; }
+    fetch("/api/home/hits.json?" + qs(w, h), { cache: "no-store" }).then(function (r) {
+      return r.ok ? r.json() : [];
+    }).then(function (list) {
+      if (cur() !== name || !Array.isArray(list)) return;
+      hits = list.filter(function (e) { return e && typeof e.entity_id === "string" && e.box && e.box.length >= 4; });
+      hitsFor = name;
+    }).catch(function () { hits = []; });
+  }
+
+  function loadScreens(keep) {
+    return fetch("/api/screens.json", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) {
+      if (d && Array.isArray(d.screens) && d.screens.length) {
+        var was = cur();
+        screens = d.screens;
+        if (keep && was) { var i = screens.indexOf(was); idx = i >= 0 ? i : 0; }
+        if (idx >= screens.length) idx = 0;
+        refreshS = Math.max(+d.refresh_s || 10, 10);
+      }
+      offline(false);
+    }).catch(function () { offline(true); });
+  }
+
+  function schedule() {
+    clearInterval(timer);
+    timer = setInterval(function () { if (!document.hidden) load(); }, refreshS * 1000);
+  }
+  function go(n) {
+    if (!screens.length) return;
+    idx = (idx + n + screens.length) % screens.length;
+    sstore("tokpaper.idx", String(idx));
+    hits = []; load(); schedule();
+  }
+
+  // Map a tap (CSS px) to image px, accounting for object-fit: contain letterboxing.
+  function hitAt(cx, cy) {
+    if (!hits.length || hitsFor !== cur() || !imgW) return null;
+    var r = img.getBoundingClientRect();
+    var cs = getComputedStyle(img.parentNode);
+    var pl = parseFloat(cs.paddingLeft) || 0, pt = parseFloat(cs.paddingTop) || 0;
+    var pr = parseFloat(cs.paddingRight) || 0, pb = parseFloat(cs.paddingBottom) || 0;
+    var bw = r.width, bh = r.height;
+    if (bw <= 0 || bh <= 0) return null;
+    var sc = Math.min(bw / imgW, bh / imgH);
+    var dw = imgW * sc, dh = imgH * sc;
+    var ox = r.left + (bw - dw) / 2, oy = r.top + (bh - dh) / 2;
+    var ix = (cx - ox) / sc, iy = (cy - oy) / sc;
+    if (ix < 0 || iy < 0 || ix >= imgW || iy >= imgH) return null;
+    // Boxes are in coordinates of the image we requested; rescale if the PNG came back another size.
+    var kx = reqW ? imgW / reqW : 1, ky = reqH ? imgH / reqH : 1;
+    for (var i = 0; i < hits.length; i++) {
+      var b = hits[i].box;
+      if (ix >= b[0] * kx && ix < b[2] * kx && iy >= b[1] * ky && iy < b[3] * ky) return hits[i];
+    }
+    return null;
+  }
+
+  function doToggle(hit, confirmed) {
+    toggleUntil = Date.now() + 2000;
+    var body = { entity_id: hit.entity_id };
+    if (confirmed) body.confirm = true;
+    fetch("/api/home/toggle", { method: "POST", headers: { "Content-Type": "application/json", "X-TokPaper": "1" }, body: JSON.stringify(body) })
+      .then(function (r) {
+        if (r.status === 428) { toggleUntil = 0; return r.json().then(function (j) { ask(hit, j && j.name, null); }, function () { ask(hit, null, null); }); }
+        if (r.status === 200 || r.status === 409) { load(); return; }
+        if (r.status === 403) toast("Control is off or display only");
+        else if (r.status === 429) toast("Too fast, try again");
+        else if (r.status === 502) toast("Home Assistant did not respond");
+        else toast("Toggle refused (" + r.status + ")");
+        load();
+      }).catch(function () { toast("Server unreachable"); });
+  }
+
+  function ask(hit, name, onNo) {
+    var nm = name || hit.name || hit.entity_id;
+    var txt = hit.action === "turn_off" ? "Turn OFF " + nm + "?" : hit.action === "turn_on" ? "Turn ON " + nm + "?" : "Toggle " + nm + "?";
+    document.getElementById("dtext").textContent = txt;
+    var d = document.getElementById("dlg");
+    d.classList.add("on"); dlgOpen = true;
+    function close() { d.classList.remove("on"); dlgOpen = false; }
+    document.getElementById("dyes").onclick = function () { close(); doToggle(hit, true); };
+    document.getElementById("dno").onclick = close;
+  }
+
+  function onTap(cx, cy) {
+    if (dlgOpen) return;
+    var ovEl = document.getElementById("ov");
+    if (ovEl.classList.contains("on")) return;
+    if (cur() === "home") {
+      var hit = hitAt(cx, cy);
+      if (hit) {
+        if (Date.now() < toggleUntil) return;
+        if (hit.confirm) ask(hit, hit.name, null); else doToggle(hit, false);
+        return;
+      }
+    }
+    var w = window.innerWidth;
+    if (cx < w / 3) go(-1);
+    else if (cx > w * 2 / 3) go(1);
+    else ovEl.classList.add("on");
+  }
+
+  // Pointer handling: tap vs swipe.
+  var p0 = null;
+  document.addEventListener("pointerdown", function (e) {
+    if (e.target.closest && e.target.closest(".card")) return;
+    p0 = { x: e.clientX, y: e.clientY, t: Date.now() };
+  });
+  document.addEventListener("pointerup", function (e) {
+    if (!p0) return;
+    var dx = e.clientX - p0.x, dy = e.clientY - p0.y, p = p0; p0 = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5 && !dlgOpen && !document.getElementById("ov").classList.contains("on")) { go(dx < 0 ? 1 : -1); return; }
+    if (Math.abs(dx) < 12 && Math.abs(dy) < 12 && Date.now() - p.t < 800) onTap(e.clientX, e.clientY);
+  });
+  document.addEventListener("pointercancel", function () { p0 = null; });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight") go(1); else if (e.key === "ArrowLeft") go(-1);
+    else if (e.key === "Escape") { document.getElementById("ov").classList.remove("on"); }
+  });
+
+  // Overlay
+  var ov = document.getElementById("ov");
+  function markThemes() {
+    var bs = document.querySelectorAll("#themes button");
+    for (var i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute("data-t") === theme ? "sel" : "";
+  }
+  markThemes();
+  document.getElementById("themes").addEventListener("click", function (e) {
+    var t = e.target.getAttribute && e.target.getAttribute("data-t");
+    if (!t) return;
+    theme = t; store("tokpaper.theme", t); markThemes(); hits = []; load();
+  });
+  document.getElementById("ovclose").addEventListener("click", function () { ov.classList.remove("on"); });
+  var fs = document.getElementById("fs");
+  if (document.documentElement.requestFullscreen) {
+    fs.style.display = "";
+    fs.addEventListener("click", function () { document.documentElement.requestFullscreen().catch(function () {}); ov.classList.remove("on"); });
+  }
+  if (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) {
+    if (!navigator.standalone) document.getElementById("ioshint").style.display = "";
+  }
+
+  // Wake lock
+  function lock() {
+    try {
+      if (navigator.wakeLock && !document.hidden) navigator.wakeLock.request("screen").then(function (l) { wake = l; }, function () {});
+    } catch (e) {}
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) { lock(); loadScreens(true).then(function () { load(); }); }
+  });
+
+  var rt = null;
+  function onResize() { clearTimeout(rt); rt = setTimeout(function () { hits = []; load(); }, 300); }
+  window.addEventListener("resize", onResize);
+  window.addEventListener("orientationchange", onResize);
+
+  loadScreens(false).then(function () {
+    var want = q.get("screen"), i = screens.indexOf(want);
+    if (i >= 0) idx = i;
+    else { var si = parseInt(sstore("tokpaper.idx"), 10); if (si >= 0 && si < screens.length) idx = si; }
+    load(); schedule(); lock();
+  });
+})();
+</script>
+</body>
+</html>

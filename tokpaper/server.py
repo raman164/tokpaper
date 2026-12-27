@@ -25,6 +25,28 @@ from .render import SCREENS, available_screens, clock_info, render, theme as ren
 MASK = "********"
 MAX_BODY = 256 * 1024
 _SETUP_HTML = Path(__file__).resolve().parent / "web" / "setup.html"
+_VIEW_HTML = Path(__file__).resolve().parent / "web" / "view.html"
+_VIEW_MANIFEST = {
+    "name": "TokPaper", "short_name": "TokPaper", "start_url": "/view", "display": "standalone",
+    "background_color": "#000000", "theme_color": "#000000",
+    "icons": [{"src": "/view/icon.png", "sizes": "180x180", "type": "image/png"}],
+}
+
+
+def _view_icon_png() -> bytes:
+    """Deterministic 180x180 apple-touch-icon: black rounded square, accent 'T' glyph over a page line."""
+    import io
+    from PIL import Image, ImageDraw
+    im = Image.new("RGB", (180, 180), (0, 0, 0))
+    d = ImageDraw.Draw(im)
+    acc = (0x4C, 0xC0, 0xFF)
+    d.rounded_rectangle((10, 10, 169, 169), radius=36, outline=(40, 40, 40), width=3, fill=(10, 10, 10))
+    d.rounded_rectangle((42, 44, 138, 66), radius=6, fill=acc)       # T bar
+    d.rounded_rectangle((78, 44, 102, 132), radius=6, fill=acc)      # T stem
+    d.rounded_rectangle((42, 144, 138, 150), radius=3, fill=(120, 120, 120))
+    buf = io.BytesIO()
+    im.save(buf, "PNG")
+    return buf.getvalue()
 
 
 class State:
@@ -153,6 +175,23 @@ class _Handler(http.server.BaseHTTPRequestHandler):
                 self._send(404, b"setup page not installed")
                 return
             self._send(200, html, "text/html; charset=utf-8")
+            return
+
+        if path == "/view":
+            try:
+                html = _VIEW_HTML.read_bytes()
+            except OSError:
+                self._send(404, b"view page not installed")
+                return
+            self._send(200, html, "text/html; charset=utf-8")
+            return
+
+        if path == "/view/icon.png":
+            self._send(200, _view_icon_png(), "image/png")
+            return
+
+        if path == "/view/manifest.json":
+            self._send(200, json.dumps(_VIEW_MANIFEST).encode("utf-8"), "application/manifest+json")
             return
 
         if path == "/api/config.json":

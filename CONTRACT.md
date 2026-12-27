@@ -572,3 +572,23 @@ Evidence (Galaxy Tab, KOReader v2026.07.1, logcat): with the screen ALREADY land
 - Remove the §32 "force Screen:setRotationMode(want) even if mode already equals want" step. Keep the 2-s anti-fight guard for later re-checks (e.g. after onSetRotationMode), and the 1.5 s / 5 s post-open re-checks — they also only act when the shape is wrong.
 - On close: restore `saved_rotation` only if this open actually rotated; then restore the g-sensor setting as today.
 - No behaviour change for "auto".
+
+## §37 Browser viewer `/view` — iPad, iPhone, any browser (2026-12-27)
+KOReader does not exist on iOS. The server already renders PNGs, so a tiny same-origin web page turns any browser into a TokPaper display.
+### Server (tokpaper/server.py)
+- `GET /view` → 200 `text/html; charset=utf-8`, body = packaged `tokpaper/web/view.html` (package data like setup.html). Headers: `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`. Served even when setup is disabled / in --demo.
+- `GET /view/icon.png` → 200 `image/png`, 180×180 RGB, drawn with Pillow (black rounded square + the TokPaper glyph/wordmark idea in accent #4cc0ff), deterministic. Used as apple-touch-icon.
+- `GET /view/manifest.json` → 200 `application/manifest+json` (or application/json): `{"name":"TokPaper","short_name":"TokPaper","start_url":"/view","display":"standalone","background_color":"#000000","theme_color":"#000000","icons":[{"src":"/view/icon.png","sizes":"180x180","type":"image/png"}]}`.
+### Page (tokpaper/web/view.html) — ONE self-contained file, inline CSS+JS, NO external URLs (no http:// or https:// anywhere), ≤ 40 KB, SPDX header comment.
+- Head: viewport `width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no`; `apple-mobile-web-app-capable` yes; `mobile-web-app-capable` yes; `apple-mobile-web-app-status-bar-style` black-translucent; theme-color #000; `<link rel="apple-touch-icon" href="/view/icon.png">`; `<link rel="manifest" href="/view/manifest.json">`; title "TokPaper".
+- Full-viewport black page, one `<img>` filling it (object-fit: contain), no scrolling, no text selection / callouts, honours safe-area insets.
+- Size: w = round(innerWidth × devicePixelRatio), h likewise; if either > 4096 scale both down proportionally; clamp to ≥ 200. Theme from `?theme=` (dark|paper|paper-color, default dark), remembered in localStorage (try/catch).
+- Load `/api/screens.json` → screens + refresh_s; show `/screen/<name>.png?w&h&theme&shift=auto` with a cache-busting `&t=`; double-buffer (load into a new Image, swap on load) so there is never a blank/flicker. Refresh every max(refresh_s,10) s; pause while `document.hidden`, refresh immediately when visible again.
+- Navigation: tap right third → next, left third → previous, middle third → toggle a small overlay (screen name, theme buttons, Fullscreen button when `requestFullscreen` exists, hint "Share → Add to Home Screen" on iOS); swipe left/right; keyboard ←/→. Start screen from `?screen=` if valid. Remember index in sessionStorage.
+- On resize/orientationchange (debounced 300 ms) re-request at the new size.
+- Screen Wake Lock: `navigator.wakeLock.request("screen")` when available, re-acquire on visibilitychange; ignore errors.
+- Errors: keep the last image, show a small unobtrusive "offline" badge, retry next tick. A 400/404 for a screen → reload `/api/screens.json`, clamp index.
+- Home tap-to-toggle: on the "home" screen fetch `/api/home/hits.json` with the same w/h/theme/shift; map a tap from CSS px to image px (account for object-fit letterboxing); a tap inside a box → (if hit.confirm: an in-page confirm dialog "Turn OFF <name>?"/"Turn ON <name>?", not window.confirm) → `fetch('/api/home/toggle', {method:'POST', headers:{'Content-Type':'application/json','X-TokPaper':'1'}, body: JSON.stringify({entity_id, confirm?})})`; 428 → show the dialog; 409 silently ignored; other errors → short toast; then reload the image at once. Taps outside boxes keep page-flip behaviour. Ignore further Home taps for 2 s after a toggle.
+### Docs
+- README: new section "Any browser: iPad, iPhone, old laptops" — open `http://<server>:8098/view`, Safari → Share → Add to Home Screen; `?theme=` / `?screen=`; note it's LAN-only like the rest. Add `/view` to the screens/feature bullets where it fits. Keep all README privacy rules (no real IPs, 192.0.2.x only).
+- docs/index.html: add "iPad & any browser" to the Supported devices table.

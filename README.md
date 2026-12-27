@@ -61,8 +61,21 @@ TokPaper runs inside KOReader, so any device KOReader supports works:
 | Kobo | black and white, or Kaleido colour (Libra Colour, Clara Colour) with `paper-color` |
 | PocketBook | via KOReader |
 | Android phones and tablets | `dark` theme, fast refresh |
+| iPad, iPhone, any browser | open `/view` (see [Any browser](#any-browser-ipad-iphone-old-laptops)) |
 
 The clock colon blinks only on colour and Android screens. Black and white e-ink would flash and ghost, so it stays steady there.
+
+## Any browser: iPad, iPhone, old laptops
+
+KOReader does not exist on iOS, so the server also serves a tiny web page that turns any browser into a TokPaper display. No install, no app.
+
+1. On the device, open `http://192.0.2.10:8098/view` (use your server's address; `homelab.local` works too if your network resolves it).
+2. On iPad or iPhone: Safari, Share, **Add to Home Screen**. It then opens full screen like an app and keeps the screen awake.
+3. Tap the right third of the screen for the next screen, the left third for the previous one, the middle for a small menu (theme, fullscreen). Swiping left and right also works, and so do the arrow keys.
+
+Options go in the address: `?theme=dark|paper|paper-color` (remembered per device) and `?screen=home` to start on a given screen. On the Home screen you can tap a light or plug to toggle it, with the same confirmation rules as on e-readers.
+
+Like the rest of TokPaper, `/view` is for your LAN only. Do not expose it to the internet.
 
 ## Quick start
 
