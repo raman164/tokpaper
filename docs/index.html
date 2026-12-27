@@ -39,7 +39,10 @@ h1{font-size:clamp(2rem,7vw,3.4rem);line-height:1.1;margin:0 0 18px;letter-spaci
 section{padding:48px 0;border-top:1px solid var(--line)}
 h2{font-size:1.6rem;margin:0 0 8px;letter-spacing:-.01em}
 .sub{color:var(--mute);margin:0 0 28px;max-width:38em}
-.gal{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px}
+.gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start;margin-bottom:12px}
+@media (max-width:620px){.gal{grid-template-columns:1fr;max-width:340px;margin-left:auto;margin-right:auto}}
+.gal img.framed{border:0;border-radius:0}
+.dev{font-size:1.05rem;margin:28px 0 12px;color:var(--mute);font-weight:600;letter-spacing:.02em;text-align:center}
 .gal figure{margin:0}
 .gal img{width:100%;height:auto;border:1px solid var(--line);border-radius:12px;display:block}
 figcaption{color:var(--mute);font-size:.9rem;margin-top:8px}
@@ -72,18 +75,22 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px;color:var(--mute);fo
 <a class="btn p" href="https://github.com/raman164/tokpaper">Get it on GitHub</a>
 <a class="btn" href="https://github.com/raman164/tokpaper/releases/latest">Download plugin</a>
 </div>
-<img src="img/tab-overview.png" width="360" height="576" alt="TokPaper overview screen on a tablet showing GPU load, engines and services with demo data">
 </div>
 
 <section id="screens">
 <h2>Screens</h2>
 <p class="sub">Tap the right edge for the next screen, the left for the previous one. All shots use built-in demo data.</p>
+<h3 class="dev">Android tablet</h3>
 <div class="gal">
+<figure><img src="img/tab-overview.png" width="400" height="640" loading="lazy" alt="Overview screen on an Android tablet with clock, weather, engines, Proxmox and GPUs"><figcaption>Overview</figcaption></figure>
 <figure><img src="img/tab-engines.png" width="400" height="640" loading="lazy" alt="LLM engines screen with live tokens per second for each engine"><figcaption>LLM engines, live tok/s</figcaption></figure>
 <figure><img src="img/home.png" width="400" height="640" loading="lazy" alt="Home Assistant screen with tap-to-toggle rows grouped by area"><figcaption>Home Assistant, tap to toggle</figcaption></figure>
-<figure><img src="img/kobo-colour.png" width="400" height="514" loading="lazy" alt="Overview screen on a Kobo Libra Colour, colour e-ink"><figcaption>Colour e-ink on a Kobo</figcaption></figure>
-<figure><img src="img/kobo-gpus.png" width="400" height="514" loading="lazy" alt="GPUs screen on a Kobo Libra Colour"><figcaption>GPUs on a Kobo</figcaption></figure>
-<figure><img src="img/kobo-weather.png" width="400" height="514" loading="lazy" alt="Weather screen on a Kobo Libra Colour"><figcaption>Weather on a Kobo</figcaption></figure>
+</div>
+<h3 class="dev">Kobo Libra Colour (e-ink)</h3>
+<div class="gal">
+<figure><img class="framed" src="img/kobo-colour.png" width="400" height="516" loading="lazy" alt="Overview screen on a Kobo Libra Colour, colour e-ink"><figcaption>Overview</figcaption></figure>
+<figure><img class="framed" src="img/kobo-gpus.png" width="400" height="516" loading="lazy" alt="GPUs screen on a Kobo Libra Colour"><figcaption>GPUs</figcaption></figure>
+<figure><img class="framed" src="img/kobo-weather.png" width="400" height="516" loading="lazy" alt="Weather screen on a Kobo Libra Colour"><figcaption>Weather</figcaption></figure>
 </div>
 </section>
 
