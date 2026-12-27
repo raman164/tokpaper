@@ -10,7 +10,7 @@ full screen, so the device does almost no work and sips battery.
 Website: <https://tokpaper.com> · Source: <https://github.com/raman164/tokpaper>
 
 <p align="center">
-  <img src="docs/img/kobo-photo.jpg" alt="TokPaper on a Kobo Libra Colour on a desk stand, showing the live overview" width="420">
+  <img src="docs/img/kobo-desk-x100v.jpg" alt="TokPaper on a Kobo Libra Colour on a desk stand, showing the live overview" width="420">
 </p>
 
 <p align="center"><b>Android tablet</b></p>
