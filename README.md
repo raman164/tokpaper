@@ -23,6 +23,11 @@ Website: <https://tokpaper.com> · Source: <https://github.com/raman164/tokpaper
   <img src="docs/img/kobo-weather.png" alt="Weather screen on a Kobo Libra Colour" width="260">
 </p>
 
+<p align="center"><b>Tablet in landscape</b></p>
+<p align="center">
+  <img src="docs/img/tab-landscape.png" alt="Overview screen on an Android tablet in landscape" width="800">
+</p>
+
 All screenshots use the built-in demo data (`tokpaper serve --demo`).
 
 ## What makes it different
