@@ -1,0 +1,23 @@
+light.kitchen_ceiling	Kitchen
+light.living_lamp	Living room
+light.bedroom	Bedroom
+switch.rig_plug	Office
+sensor.rig_plug_power	Office
+sensor.rig_plug_energy	Office
+switch.nas_plug	Office
+sensor.nas_plug_power	Office
+switch.heater	Living room
+sensor.office_temperature	Office
+sensor.office_humidity	Office
+sensor.outdoor_temp	
+sensor.phone_battery	
+sensor.rig_plug_signal	Office
+binary_sensor.front_door	Hallway
+binary_sensor.hall_motion	Hallway
+lock.front_door	Hallway
+climate.thermostat	Living room
+sun.sun	
+person.owner	
+zone.home	
+update.home_assistant_core_update	
+sensor.broken_power	

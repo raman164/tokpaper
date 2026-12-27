@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later
+     Copyright (C) 2026 TokPaper contributors -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TokPaper setup</title>
+<style>
+:root{--bg:#000;--card:#111;--fg:#eee;--dim:#9aa;--line:#2a2a2a;--acc:#4cc0ff;--accfg:#001018;--bad:#ff6b6b;--ok:#6fdc8c;--inp:#1b1b1b}
+@media (prefers-color-scheme: light){:root{--bg:#f4f4f2;--card:#fff;--fg:#151515;--dim:#556;--line:#d8d8d4;--acc:#0a7bbd;--accfg:#fff;--bad:#c62828;--ok:#1b7f3b;--inp:#f0f0ee}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif}
+main{max-width:760px;margin:0 auto;padding:12px 12px 90px}
+h1{font-size:1.4rem;margin:.6em 0 .2em}
+h2{font-size:1.1rem;margin:0 0 .2em;color:var(--acc)}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}
+.hint{color:var(--dim);font-size:.88rem;margin:.1em 0 .7em}
+label{display:block;font-size:.85rem;color:var(--dim);margin:.5em 0 .15em}
+input,select,textarea{width:100%;min-height:44px;font:inherit;color:var(--fg);background:var(--inp);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+input[type=checkbox]{width:26px;min-height:26px;height:26px;flex:none;accent-color:var(--acc)}
+textarea{min-height:64px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button{min-height:44px;font:inherit;font-weight:600;border-radius:8px;border:1px solid var(--acc);background:transparent;color:var(--acc);padding:6px 16px;cursor:pointer}
+button.pri{background:var(--acc);color:var(--accfg)}
+button.del{border-color:var(--bad);color:var(--bad)}
+button:disabled{opacity:.5}
+.row{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 10px}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--fg);font-size:1rem;margin:0}
+.chk span{flex:1;overflow-wrap:anywhere}
+.badge{display:inline-block;font-size:.75rem;border:1px solid var(--acc);color:var(--acc);border-radius:99px;padding:0 8px;margin-right:6px}
+.err{color:var(--bad);font-size:.9rem;margin:.5em 0;overflow-wrap:anywhere}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+#toast{position:fixed;left:12px;right:12px;bottom:12px;max-width:520px;margin:0 auto;background:var(--card);border:1px solid var(--acc);border-radius:10px;padding:12px;display:none;z-index:9}
+#bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:8px 12px;display:none;z-index:5}
+#bar .in{max-width:760px;margin:0 auto;display:flex;gap:10px;align-items:center}
+#bar button{flex:1}
+.pin{max-width:360px;margin:12vh auto 0}
+.hide{display:none!important}
+details.card{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:10px 0}
+details.card>summary{list-style:none;cursor:pointer;min-height:52px;padding:12px 14px;display:flex;align-items:center;gap:8px}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::after{content:"\25BE";margin-left:auto;color:var(--dim)}
+details.card[open]>summary::after{content:"\25B4"}
+details.card>summary b{color:var(--acc)}
+details.card>summary span{color:var(--dim);font-size:.88rem}
+details.card>.body{padding:0 14px 14px}
+.line{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);min-height:52px}
+.line .t{flex:1;min-width:0;overflow-wrap:anywhere}
+.line .t small{display:block;color:var(--dim)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--ok);flex:none}
+.dot.bad{background:var(--bad)}
+.x{min-width:44px;padding:6px}
+.dim{color:var(--dim);font-size:.9rem}
+.grp{font-weight:700;margin:12px 0 0}
+.spin{display:inline-block;width:16px;height:16px;border:3px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:sp 1s linear infinite;vertical-align:middle;margin-right:8px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.box{border:1px dashed var(--acc);border-radius:10px;padding:8px 10px;margin:6px 0 6px 36px}
+</style>
+</head>
+<body>
+<main>
+<h1>TokPaper setup</h1>
+<p class="hint">Nothing is saved until you press Save.</p>
+<div id="gate" class="pin">
+<section>
+<h2>Enter setup PIN</h2>
+<p class="hint">The PIN is printed in the terminal where TokPaper was started (the line ending in "setup PIN").</p>
+<label for="pin">Setup PIN</label>
+<input id="pin" type="password" inputmode="numeric" autocomplete="off">
+<div id="pinerr" class="err" role="alert"></div>
+<div class="acts"><button class="pri" id="pinbtn" type="button">Unlock</button></div>
+</section>
+</div>
+<div id="app" class="hide"></div>
+</main>
+<div id="bar"><div class="in"><button class="pri" id="savebtn" type="button">Save configuration</button></div></div>
+<div id="toast" role="status"></div>
+<script>
+"use strict";
+var SCREENS = ["overview", "clock", "gpus", "engines", "proxmox", "services", "home", "weather"];
+var KINDS = ["vllm", "llamacpp", "ollama", "seppia", "openai"];
+var MASK = "********";
+var cfg = null, scanRes = null, errs = {}, toastT = null, openSec = {scan: true}, ed = new WeakSet(), more = new WeakSet();
+var $ = function (id) { return document.getElementById(id); };
+
+function h(tag, attrs, kids) {
+  var e = document.createElement(tag);
+  if (attrs) for (var k in attrs) {
+    if (k === "text") e.textContent = attrs[k];
+    else if (k.slice(0, 2) === "on") e.addEventListener(k.slice(2), attrs[k]);
+    else if (attrs[k] !== null && attrs[k] !== undefined && attrs[k] !== false) e.setAttribute(k, attrs[k] === true ? "" : attrs[k]);
+  }
+  (kids || []).forEach(function (c) { if (c) e.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+  return e;
+}
+var uid = 0;
+function field(label, input, hint) {
+  var id = "f" + (++uid);
+  input.id = id;
+  var w = h("div", null, [h("label", { "for": id, text: label }), input]);
+  if (hint) w.appendChild(h("div", { "class": "hint", text: hint }));
+  return w;
+}
+function txt(obj, key, ph, type) {
+  var i = h("input", { type: type || "text", placeholder: ph || "", autocomplete: "off", autocapitalize: "off", spellcheck: "false" });
+  i.value = obj[key] == null ? "" : obj[key];
+  i.addEventListener("input", function () { obj[key] = i.value; });
+  return i;
+}
+function num(obj, key, ph, isFloat) {
+  var i = h("input", { type: "text", inputmode: isFloat ? "decimal" : "numeric", placeholder: ph || "", autocomplete: "off" });
+  i.value = obj[key] == null ? "" : obj[key];
+  i.addEventListener("input", function () {
+    var s = i.value.trim();
+    if (s === "") obj[key] = null;
+    else { var n = isFloat ? parseFloat(s) : parseInt(s, 10); obj[key] = isNaN(n) ? s : n; }
+  });
+  return i;
+}
+function sel(obj, key, opts, after) {
+  var s = h("select");
+  opts.forEach(function (o) { var op = h("option", { value: o[0], text: o[1] }); if (obj[key] === o[0]) op.selected = true; s.appendChild(op); });
+  s.addEventListener("change", function () { obj[key] = s.value; if (after) after(); });
+  return s;
+}
+function toast(msg, bad) {
+  var t = $("toast"); t.textContent = msg; t.style.display = "block"; t.style.borderColor = bad ? "var(--bad)" : "var(--acc)";
+  clearTimeout(toastT); toastT = setTimeout(function () { t.style.display = "none"; }, 6000);
+}
+
+/* ---- API ---- */
+function pin() { return sessionStorage.getItem("tokpaper_pin") || ""; }
+function api(method, path, body) {
+  var o = { method: method, headers: { "X-TokPaper-Pin": pin() } };
+  if (body !== undefined) { o.headers["Content-Type"] = "application/json"; o.body = JSON.stringify(body); }
+  return fetch(path, o).then(function (r) {
+    return r.text().then(function (t) {
+      var j = null; try { j = JSON.parse(t); } catch (e) { j = null; }
+      return { status: r.status, data: j };
+    });
+  }, function () { return { status: 0, data: { error: "Cannot reach the TokPaper server." } }; });
+}
+function authMsg(r) {
+  if (r.status === 429) return "Too many wrong PINs. Wait a minute and try again.";
+  if (r.status === 403 && r.data && r.data.error === "setup disabled") return "Setup is disabled on this server (it was started with --no-setup or --demo).";
+  if (r.status === 403) return "Wrong PIN.";
+  return null;
+}
+
+/* ---- load ---- */
+function unlock() {
+  var v = $("pin").value.trim();
+  if (v) sessionStorage.setItem("tokpaper_pin", v);
+  $("pinerr").textContent = "";
+  // probe the PIN with an empty-target scan: 400 = PIN accepted, 403/429 = refused
+  api("POST", "/api/setup/scan", { targets: "" }).then(function (r) {
+    var m = authMsg(r);
+    if (m) { $("pinerr").textContent = m; if (r.status === 403 && r.data && r.data.error === "pin") sessionStorage.removeItem("tokpaper_pin"); return; }
+    return fetch("/api/config.json").then(function (x) { return x.json(); }).then(function (c) {
+      cfg = normalize(c);
+      $("gate").classList.add("hide"); $("app").classList.remove("hide"); $("bar").style.display = "block";
+      render();
+    }, function () { $("pinerr").textContent = "Could not load the current configuration."; });
+  });
+}
+function normalize(c) {
+  c = c || {};
+  c.server = c.server || {};
+  if (c.homeassistant === undefined) c.homeassistant = null;
+  c.hosts = c.hosts || []; c.engines = c.engines || []; c.services = c.services || [];
+  if (c.weather === undefined) c.weather = null;
+  if (c.proxmox === undefined) c.proxmox = null;
+  if (c.server.screens === undefined) c.server.screens = null;
+  delete c.server.setup_pin;
+  return c;
+}
+
+/* ---- sections ---- */
+function section(key, title, summary, hint, kids) {
+  var d = h("details", { "class": "card", id: "sec-" + key }, [h("summary", null, [h("b", { text: title }), h("span", { text: summary })])]);
+  if (openSec[key] || errs[key]) d.open = true;
+  d.addEventListener("toggle", function () { openSec[key] = d.open; });
+  var b = h("div", { "class": "body" }, [h("p", { "class": "hint", text: hint })]);
+  kids.forEach(function (k) { if (k) b.appendChild(k); });
+  if (errs[key]) b.appendChild(h("div", { "class": "err", role: "alert", text: errs[key] }));
+  d.appendChild(b);
+  return d;
+}
+function count(n, w) { return n ? n + " " + w : "none yet"; }
+function render() {
+  var app = $("app");
+  var y = window.scrollY;
+  app.textContent = "";
+  if (errs.general) app.appendChild(h("div", { "class": "err", role: "alert", text: errs.general }));
+  [serverSec, scanSec, hostsSec, enginesSec, servicesSec, proxmoxSec, haSec, weatherSec, screensSec].forEach(function (f) { app.appendChild(f()); });
+  window.scrollTo(0, y);
+}
+function KL(k) { return ({ vllm: "vLLM", llamacpp: "llama.cpp", ollama: "Ollama", seppia: "Seppia", openai: "OpenAI-compatible" })[k] || k; }
+function hostOf(u) { var m = /^[a-z]+:\/\/([^\/:]+)/i.exec(u || ""); return m ? m[1] : (u || ""); }
+function hp(u) { return String(u || "").replace(/^[a-z]+:\/\//i, "").replace(/\/.*$/, ""); }
+function shortModel(m) { m = String(m || "").replace(/^[^\/]*\//, ""); return m.length > 26 ? m.slice(0, 25) + "…" : m; }
+function hostName(addr) {
+  for (var i = 0; i < cfg.hosts.length; i++) if (cfg.hosts[i].address === addr && cfg.hosts[i].name) return cfg.hosts[i].name;
+  return addr;
+}
+function more_(o, kids) {
+  var open = more.has(o);
+  var b = h("button", { type: "button", text: open ? "Hide options" : "More options", onclick: function () { if (open) more.delete(o); else more.add(o); render(); } });
+  return open ? [h("div", { "class": "grid" }, kids), b] : [b];
+}
+/* One compact line per item, edit form inline */
+function listRows(list, what, summ, formFn, bad) {
+  return list.map(function (x, i) {
+    if (ed.has(x)) {
+      var f = h("div", { "class": "row" }, formFn(x));
+      f.appendChild(h("div", { "class": "acts" }, [h("button", { type: "button", "class": "pri", text: "Done", onclick: function () { ed.delete(x); render(); } }),
+        h("button", { type: "button", "class": "del", text: "Remove", onclick: function () { list.splice(i, 1); render(); } })]));
+      return f;
+    }
+    var s = summ(x);
+    return h("div", { "class": "line" }, [h("span", { "class": "dot" + (bad(x) ? " bad" : "") }),
+      h("div", { "class": "t" }, [x.name || "(unnamed)", h("small", { text: s })]),
+      h("button", { type: "button", text: "Edit", "aria-label": "Edit " + what + " " + (x.name || ""), onclick: function () { ed.add(x); render(); } }),
+      h("button", { type: "button", "class": "del x", text: "✕", "aria-label": "Remove " + what + " " + (x.name || ""), onclick: function () { list.splice(i, 1); render(); } })]);
+  });
+}
+function addBtn(label, fn) { return h("div", { "class": "acts" }, [h("button", { type: "button", text: label, onclick: fn })]); }
+
+/* Scan */
+function expandCount(t) {
+  var n = 0;
+  String(t).split(/[\s,]+/).forEach(function (s) {
+    if (!s) return;
+    var m = /\/(\d+)$/.exec(s);
+    if (m) { var b = parseInt(m[1], 10); n += b >= 31 ? 1 : Math.max(1, Math.pow(2, 32 - b) - 2); } else n++;
+  });
+  return n;
+}
+function scanSec() {
+  var ta = h("textarea", { placeholder: "192.168.1.0/24 or 192.168.1.10, gpu-box.local", autocomplete: "off", spellcheck: "false" });
+  ta.value = scanRes && scanRes.text || "";
+  var out = h("div");
+  var btn = h("button", { type: "button", "class": "pri", text: "Scan" });
+  var msg = h("div", { "class": "err", role: "alert" });
+  var prog = h("div", { "class": "dim", role: "status" });
+  btn.addEventListener("click", function () {
+    msg.textContent = ""; out.textContent = ""; btn.disabled = true;
+    var n = expandCount(ta.value);
+    prog.textContent = "";
+    prog.appendChild(h("span", { "class": "spin" }));
+    prog.appendChild(document.createTextNode("Scanning " + n + " address" + (n === 1 ? "" : "es") + " — this takes up to ~30 s"));
+    api("POST", "/api/setup/scan", { targets: ta.value }).then(function (r) {
+      btn.disabled = false; prog.textContent = "";
+      var m = authMsg(r);
+      if (m) { msg.textContent = m; return; }
+      if (r.status === 400) { msg.textContent = "That range doesn't work: " + ((r.data && r.data.error) || "please check it") + ". Try something like 192.168.1.0/24."; return; }
+      if (r.status !== 200 || !r.data) { msg.textContent = (r.data && r.data.error) || "Scan failed. Please try again."; return; }
+      scanRes = { text: ta.value, data: r.data };
+      showResults(out);
+    });
+  });
+  if (scanRes && scanRes.data) showResults(out);
+  return section("scan", "Scan your network", "find machines and AI engines", "Enter your home network range or single addresses.",
+    [field("Addresses to scan", ta), h("div", { "class": "acts" }, [btn]), prog, msg, out]);
+}
+function showResults(out) {
+  out.textContent = "";
+  var d = scanRes.data, groups = {}, order = [], done = 0, items = [];
+  function put(addr, it) { if (!groups[addr]) { groups[addr] = []; order.push(addr); } groups[addr].push(it); }
+  (d.hosts || []).forEach(function (x) {
+    if (cfg.hosts.some(function (c) { return c.address === x.address; })) { done++; return; }
+    put(x.address, { t: "host", v: x, text: "GPU agent" + (x.gpus && x.gpus.length ? " — " + x.gpus.join(", ") : "") });
+  });
+  (d.engines || []).forEach(function (x) {
+    if (cfg.engines.some(function (c) { return c.url === x.url; })) { done++; return; }
+    var t = x.kind === "openai" ? "OpenAI-compatible server" + (x.model ? " — " + shortModel(x.model) : "")
+      : x.kind === "ollama" ? "Ollama" + (x.model ? " — " + shortModel(x.model) : "")
+      : "AI engine — " + KL(x.kind) + (x.model ? " · " + shortModel(x.model) : "");
+    put(hostOf(x.url), { t: "engine", v: x, text: t });
+  });
+  (d.proxmox || []).forEach(function (u) {
+    if (cfg.proxmox && cfg.proxmox.url === u) { done++; return; }
+    put(hostOf(u), { t: "proxmox", v: u, text: "Proxmox server" });
+  });
+  (d.homeassistant || []).forEach(function (u) {
+    if (cfg.homeassistant && cfg.homeassistant.url === u) { done++; return; }
+    put(hostOf(u), { t: "ha", v: u, text: "Home Assistant" });
+  });
+  out.appendChild(h("p", { "class": "hint", text: items.length || order.length ? "Tick what you want on your dashboard, then press Add." : "" }));
+  var boxes = [], pbox = null, pid = null, psec = null, perr = h("div", { "class": "err", role: "alert" }), hid = null, hbox = null;
+  order.forEach(function (addr) {
+    out.appendChild(h("div", { "class": "grp", text: hostName(addr) }));
+    groups[addr].forEach(function (it) {
+      var cb = h("input", { type: "checkbox" });
+      boxes.push([cb, it]);
+      out.appendChild(h("label", { "class": "chk" }, [cb, h("span", { text: it.text })]));
+      if (it.t === "proxmox") {
+        pid = h("input", { type: "text", placeholder: "user@pam!tokpaper", autocomplete: "off", autocapitalize: "off" });
+        psec = h("input", { type: "password", placeholder: "token secret", autocomplete: "new-password" });
+        pbox = h("div", { "class": "box hide" }, [h("div", { "class": "hint", text: "Proxmox needs a read-only API token. In Proxmox: Datacenter > Permissions > API Tokens > Add (role PVEAuditor)." }),
+          field("Token ID", pid), field("Secret", psec), perr]);
+        out.appendChild(pbox);
+        cb.addEventListener("change", function () { pbox.classList.toggle("hide", !cb.checked); });
+      }
+      if (it.t === "ha") {
+        hid = h("input", { type: "password", placeholder: "long-lived access token", autocomplete: "new-password" });
+        hbox = h("div", { "class": "box hide" }, [h("div", { "class": "hint", text: HA_HOWTO }), field("Access token", hid)]);
+        out.appendChild(hbox);
+        cb.addEventListener("change", function () { hbox.classList.toggle("hide", !cb.checked); });
+      }
+    });
+  });
+  if (done) out.appendChild(h("p", { "class": "dim", text: "✓ " + done + " already set up" }));
+  if (!order.length) { if (!done) out.appendChild(h("p", { "class": "hint", text: "Nothing found. Check the range, or add things by hand below." })); return; }
+  out.appendChild(h("div", { "class": "acts" }, [h("button", { type: "button", "class": "pri", text: "Add", onclick: function () {
+    perr.textContent = "";
+    var ticked = boxes.filter(function (b) { return b[0].checked; });
+    var px = ticked.filter(function (b) { return b[1].t === "proxmox"; })[0];
+    if (px && (!pid.value.trim() || !psec.value)) { perr.textContent = "Enter both the Token ID and the Secret to add Proxmox."; return; }
+    var hx = ticked.filter(function (b) { return b[1].t === "ha"; })[0];
+    if (hx && !hid.value.trim()) { perr.textContent = "Enter the access token to add Home Assistant."; if (hbox) hbox.appendChild(perr); return; }
+    var n = 0;
+    ticked.forEach(function (b) {
+      var it = b[1];
+      if (it.t === "proxmox") { cfg.proxmox = { url: it.v, token_id: pid.value.trim(), token_secret: psec.value, verify_tls: false, node: null }; n++; }
+      else if (it.t === "ha") { cfg.homeassistant = { url: it.v, token: hid.value.trim(), verify_tls: false, entities: null, control: false, protect: [], readonly: [] }; n++; }
+      else if (mergeItem(it)) n++;
+    });
+    render(); toast(n ? n + " added. Press Save when you are done." : "Nothing ticked.");
+  } })]));
+}
+function uniqueName(list, base) {
+  var n = base, i = 2;
+  while (list.some(function (x) { return x.name === n; })) n = base + " " + (i++);
+  return n;
+}
+function mergeItem(it) {
+  var v = it.v;
+  if (it.t === "host") {
+    if (cfg.hosts.some(function (x) { return x.address === v.address; })) return false;
+    cfg.hosts.push({ name: uniqueName(cfg.hosts, v.address), address: v.address, gpu: "agent", agent_port: 9077 });
+    return true;
+  }
+  if (cfg.engines.some(function (x) { return x.url === v.url; })) return false;
+  cfg.engines.push({ name: uniqueName(cfg.engines, KL(v.kind) + " on " + hostName(hostOf(v.url))), kind: v.kind, url: v.url });
+  return true;
+}
+
+/* Hosts */
+function hostsSec() {
+  var GL = { none: "no GPU", local: "GPU here", agent: "GPU agent" };
+  var kids = listRows(cfg.hosts, "host", function (x) { return (GL[x.gpu] || x.gpu) + " · " + (x.address || "no address"); }, function (x) {
+    return [h("div", { "class": "grid" }, [
+      field("Name", txt(x, "name", "gpu-box")),
+      field("Address", txt(x, "address", "192.0.2.10 or gpu-box.local")),
+      field("GPU source", sel(x, "gpu", [["none", "None (no GPU)"], ["local", "This machine"], ["agent", "Agent on that machine"]]), "An agent is a tiny TokPaper helper running on that machine.")
+    ])].concat(more_(x, [field("Agent port", num(x, "agent_port", "9077"))]));
+  }, function (x) { return !x.name || !x.address; });
+  kids.push(addBtn("Add host", function () { var o = { name: "", address: "", gpu: "agent", agent_port: 9077 }; cfg.hosts.push(o); ed.add(o); render(); }));
+  return section("hosts", "Hosts & GPUs", count(cfg.hosts.length, "set up"), "Computers you want to watch.", kids);
+}
+
+/* Engines */
+function enginesSec() {
+  var kids = listRows(cfg.engines, "engine", function (x) { return KL(x.kind) + " · " + (hp(x.url) || "no address"); }, function (x) {
+    return [h("div", { "class": "grid" }, [
+      field("Name", txt(x, "name", "Main LLM")),
+      field("URL", txt(x, "url", "http://192.0.2.10:8000", "url"))
+    ])].concat(more_(x, [field("Kind", sel(x, "kind", KINDS.map(function (k) { return [k, KL(k)]; })), "Pick the closest; OpenAI-compatible fits most.")]));
+  }, function (x) { return !x.name || !x.url; });
+  kids.push(addBtn("Add engine", function () { var o = { name: "", kind: "openai", url: "" }; cfg.engines.push(o); ed.add(o); render(); }));
+  return section("engines", "AI engines", count(cfg.engines.length, "set up"), "The programs that run your language models.", kids);
+}
+
+/* Services */
+function servicesSec() {
+  var kids = listRows(cfg.services, "service", function (x) {
+    return (x.group || "other") + " · " + (x.check === "http" ? hp(x.url) : (x.host || "") + ":" + (x.port == null ? "" : x.port));
+  }, function (x) {
+    var tcp = x.check !== "http";
+    return [h("div", { "class": "grid" }, [
+      field("Name", txt(x, "name", "NAS")),
+      field("Check", sel(x, "check", [["tcp", "Port open"], ["http", "Web page"]], function () {
+        if (x.check === "http") { x.host = null; x.port = null; if (!x.url) x.url = ""; } else { x.url = null; x.host = x.host || ""; }
+        render();
+      })),
+      tcp ? field("Host", txt(x, "host", "192.0.2.20")) : null,
+      tcp ? field("Port", num(x, "port", "445")) : null,
+      tcp ? null : field("URL", txt(x, "url", "http://192.0.2.20:8096", "url"))
+    ])].concat(more_(x, [field("Group", txt(x, "group", "other")), field("Timeout (seconds)", num(x, "timeout_s", "3", true))]));
+  }, function (x) { return !x.name; });
+  kids.push(addBtn("Add service", function () { var o = { name: "", group: "other", check: "tcp", host: "", port: null, url: null, timeout_s: 3.0 }; cfg.services.push(o); ed.add(o); render(); }));
+  return section("services", "Services", count(cfg.services.length, "set up"), "Anything else you want a green or red dot for.", kids);
+}
+
+/* Proxmox */
+function proxmoxSec() {
+  var kids = [];
+  var on = h("input", { type: "checkbox" });
+  on.checked = !!cfg.proxmox;
+  on.addEventListener("change", function () {
+    cfg.proxmox = on.checked ? { url: "", token_id: "", token_secret: "", verify_tls: false, node: null } : null; openSec.proxmox = true; render();
+  });
+  kids.push(h("label", { "class": "chk" }, [on, h("span", { text: "Show my Proxmox server" })]));
+  if (cfg.proxmox) {
+    var p = cfg.proxmox;
+    var secret = txt(p, "token_secret", "", "password");
+    secret.setAttribute("autocomplete", "new-password");
+    var tls = h("input", { type: "checkbox" });
+    tls.checked = p.verify_tls !== false;
+    tls.addEventListener("change", function () { p.verify_tls = tls.checked; });
+    var nodeIn = h("input", { type: "text", placeholder: "pve", autocomplete: "off" });
+    nodeIn.value = p.node || "";
+    nodeIn.addEventListener("input", function () { p.node = nodeIn.value.trim() || null; });
+    kids.push(h("div", { "class": "grid" }, [
+      field("URL", txt(p, "url", "https://proxmox.local:8006", "url")),
+      field("Token ID", txt(p, "token_id", "user@pam!tokpaper")),
+      field("Token secret", secret, p.token_secret === MASK ? "A secret is saved. Leave ******** to keep it." : null)
+    ]));
+    kids.push.apply(kids, more_(p, [field("Node name", nodeIn)]));
+    if (more.has(p)) kids.push(h("label", { "class": "chk" }, [tls, h("span", { text: "Verify the HTTPS certificate (untick for self-signed)" })]));
+  }
+  return section("proxmox", "Proxmox", cfg.proxmox ? hp(cfg.proxmox.url) : "not set up",
+    "Needs a read-only API token: Datacenter > Permissions > API Tokens > Add (role PVEAuditor).", kids);
+}
+
+/* Home Assistant */
+var haItems = null, haFetched = false;
+function loadHaItems() {
+  if (haFetched) return; haFetched = true;
+  fetch("/api/snapshot.json").then(function (r) { return r.json(); }).then(function (j) {
+    var it = j && j.home && j.home.items;
+    haItems = Array.isArray(it) ? it.filter(function (x) { return x.kind === "light" || x.kind === "plug" || x.kind === "switch"; }) : [];
+    if (cfg && cfg.homeassistant) render();
+  }, function () { haItems = []; });
+}
+function ids(v) { return String(v || "").split(/[\s,]+/).filter(Boolean); }
+function safetyBox(p) {
+  p.protect = p.protect || []; p.readonly = p.readonly || [];
+  var items = haItems || [], known = {};
+  items.forEach(function (x) { known[x.entity_id] = 1; });
+  function mode(id) { return p.readonly.indexOf(id) >= 0 ? "ro" : p.protect.indexOf(id) >= 0 ? "ask" : "tap"; }
+  function set(id, m) {
+    p.protect = p.protect.filter(function (e) { return e !== id; }); p.readonly = p.readonly.filter(function (e) { return e !== id; });
+    if (m === "ask") p.protect.push(id); else if (m === "ro") p.readonly.push(id);
+  }
+  var box = h("div", { "class": "box", style: "margin-left:0" }, [h("div", { "class": "grp", text: "Device safety" }),
+    h("p", { "class": "hint", text: "Choose what a tap does for each device. \"Ask first\" shows a confirmation; \"Display only\" can never be switched." })]);
+  if (!items.length) box.appendChild(h("p", { "class": "dim", text: haItems === null ? "Loading devices..." : "No switchable devices seen yet. Use the box below." }));
+  items.forEach(function (x) {
+    var o = { m: mode(x.entity_id) };
+    var sl = sel(o, "m", [["tap", "Tap to switch"], ["ask", "Ask first"], ["ro", "Display only"]], function () { set(x.entity_id, o.m); render(); });
+    box.appendChild(field(x.name + (x.area ? " \u00b7 " + x.area : ""), sl));
+  });
+  function other(list) { return list.filter(function (e) { return !known[e]; }); }
+  function otherField(label, key, hint) {
+    var i = h("input", { type: "text", placeholder: "light.example, switch.example", autocomplete: "off", autocapitalize: "off" });
+    i.value = other(p[key]).join(", ");
+    i.addEventListener("input", function () {
+      p[key] = p[key].filter(function (e) { return known[e]; }).concat(ids(i.value));
+    });
+    return field(label, i, hint);
+  }
+  box.appendChild(otherField("Other entity ids \u2014 ask first (protect)", "protect"));
+  box.appendChild(otherField("Other entity ids \u2014 display only (readonly)", "readonly", "Ids not shown above are kept as typed."));
+  return box;
+}
+var HA_HOWTO = "In Home Assistant: your profile \u2192 Security \u2192 Long-lived access tokens \u2192 Create token";
+function haSec() {
+  var kids = [];
+  var on = h("input", { type: "checkbox" });
+  on.checked = !!cfg.homeassistant;
+  on.addEventListener("change", function () {
+    cfg.homeassistant = on.checked ? { url: "", token: "", verify_tls: true, entities: null, control: false, protect: [], readonly: [] } : null; openSec.home = true; render();
+  });
+  kids.push(h("label", { "class": "chk" }, [on, h("span", { text: "Show my smart home" })]));
+  var p = cfg.homeassistant;
+  if (p) {
+    var tok = txt(p, "token", "", "password");
+    tok.setAttribute("autocomplete", "new-password");
+    var ents = h("input", { type: "text", placeholder: "light.kitchen, sensor.hall_temp", autocomplete: "off", autocapitalize: "off" });
+    ents.value = (p.entities || []).join(", ");
+    ents.addEventListener("input", function () {
+      var l = ents.value.split(/[\s,]+/).filter(Boolean);
+      p.entities = l.length ? l : null;
+    });
+    var tls = h("input", { type: "checkbox" });
+    tls.checked = p.verify_tls !== false;
+    tls.addEventListener("change", function () { p.verify_tls = tls.checked; });
+    kids.push(h("div", { "class": "grid" }, [
+      field("URL", txt(p, "url", "http://homeassistant.local:8123", "url")),
+      field("Access token", tok, p.token === MASK ? "A token is saved. Leave ******** to keep it." : null),
+      field("Only show these entities (optional)", ents, "Comma-separated entity ids. Empty shows everything.")
+    ]));
+    var ctl = h("input", { type: "checkbox" });
+    ctl.checked = p.control === true;
+    ctl.addEventListener("change", function () { p.control = ctl.checked; render(); });
+    kids.push(h("label", { "class": "chk" }, [ctl, h("span", { text: "Allow turning lights & plugs on/off from the e-reader" })]));
+    kids.push(h("p", { "class": "hint", text: "Locks, doors and thermostats are never controllable." }));
+    if (p.control === true) { loadHaItems(); kids.push(safetyBox(p)); }
+    kids.push.apply(kids, more_(p, []));
+    if (more.has(p)) kids.push(h("label", { "class": "chk" }, [tls, h("span", { text: "Verify the HTTPS certificate (untick for self-signed)" })]));
+  }
+  return section("home", "Smart home (Home Assistant)", p ? "connected" + (p.control === true ? " \u00b7 control on" + ((p.protect || []).length ? " \u00b7 " + p.protect.length + " ask first" : "") : "") : "not set up", HA_HOWTO, kids);
+}
+
+/* Weather */
+function weatherSec() {
+  var kids = [];
+  var w = cfg.weather;
+  if (w) {
+    kids.push(h("p", null, [h("strong", { text: w.name || "Selected place" })]));
+    kids.push(field("Units", sel(w, "units", [["metric", "Metric (C, km/h)"], ["imperial", "Imperial (F, mph)"]])));
+  }
+  var q = h("input", { type: "search", placeholder: "City name", autocomplete: "off" });
+  var res = h("div"), msg = h("div", { "class": "err", role: "alert" });
+  function go() {
+    msg.textContent = ""; res.textContent = "";
+    if (!q.value.trim()) return;
+    fetch("/api/setup/geocode?q=" + encodeURIComponent(q.value.trim())).then(function (r) { return r.json(); }).then(function (list) {
+      if (!Array.isArray(list) || !list.length) { msg.textContent = "No matching places found."; return; }
+      list.forEach(function (c) {
+        var t = [c.name, c.admin1, c.country].filter(Boolean).join(", ");
+        res.appendChild(h("button", { type: "button", style: "display:block;width:100%;text-align:left;margin:6px 0", text: t, onclick: function () {
+          cfg.weather = { name: c.name, lat: c.lat, lon: c.lon, units: (cfg.weather && cfg.weather.units) || "metric" }; openSec.weather = true; render();
+        } }));
+      });
+    }, function () { msg.textContent = "Search failed."; });
+  }
+  q.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); go(); } });
+  kids.push(field("Search for your city", q));
+  var acts = [h("button", { type: "button", text: "Search", onclick: go })];
+  if (w) acts.push(h("button", { type: "button", "class": "del", text: "Remove", onclick: function () { cfg.weather = null; render(); } }));
+  kids.push(h("div", { "class": "acts" }, acts), msg, res);
+  return section("weather", "Weather", w ? (w.name || "set") : "not set up", "Optional. Search your city and tap the right result.", kids);
+}
+
+/* Screens */
+function serverSec() {
+  return section("server", "Server", cfg.server.name || "", "How this server is named when e-readers find it on your network.",
+    [field("Server name", txt(cfg.server, "name", "homelab"), "1-40 characters. Defaults to this machine's hostname.")]);
+}
+function screensSec() {
+  var auto = cfg.server.screens === null;
+  var a = h("input", { type: "checkbox" });
+  a.checked = auto;
+  a.addEventListener("change", function () { cfg.server.screens = a.checked ? null : SCREENS.slice(); openSec.screens = true; render(); });
+  var kids = [h("label", { "class": "chk" }, [a, h("span", { text: "Automatic (every screen that has data)" })])];
+  if (!auto) {
+    var list = cfg.server.screens;
+    var order = list.concat(SCREENS.filter(function (s) { return list.indexOf(s) < 0; }));
+    order.forEach(function (s) {
+      var on = list.indexOf(s) >= 0, idx = list.indexOf(s);
+      var cb = h("input", { type: "checkbox" });
+      cb.checked = on;
+      cb.addEventListener("change", function () {
+        if (cb.checked) list.push(s); else list.splice(list.indexOf(s), 1);
+        if (!list.length) { toast("At least one screen is needed.", true); list.push(s); }
+        render();
+      });
+      var up = h("button", { type: "button", text: "Up", "aria-label": "Move " + s + " up", disabled: !on || idx === 0, onclick: function () { list.splice(idx - 1, 0, list.splice(idx, 1)[0]); render(); } });
+      var dn = h("button", { type: "button", text: "Down", "aria-label": "Move " + s + " down", disabled: !on || idx === list.length - 1, onclick: function () { list.splice(idx + 1, 0, list.splice(idx, 1)[0]); render(); } });
+      kids.push(h("div", { "class": "line" }, [h("label", { "class": "chk", style: "flex:1" }, [cb, h("span", { text: s })]), up, dn]));
+    });
+  }
+  return section("screens", "Screens", auto ? "automatic" : cfg.server.screens.length + " chosen", "Which pages your e-reader cycles through, and in what order.", kids);
+}
+
+/* ---- save ---- */
+function sectionOf(msg) {
+  var m = /^\s*([a-z_]+)/.exec(msg || "");
+  var k = m ? m[1] : "";
+  if (k === "server" && /screens/.test(msg)) return "screens";
+  if (k === "server") return "server";
+  return ({ hosts: "hosts", engines: "engines", services: "services", proxmox: "proxmox", homeassistant: "home", weather: "weather" })[k] || "general";
+}
+function badUrl(u) { u = String(u || "").trim(); return !u || /^[a-z]+:\/\/(192\.0\.2\.|198\.51\.100\.|203\.0\.113\.|[^\/]*example)/i.test(u); }
+function save() {
+  errs = {};
+  var p = cfg.proxmox;
+  if (p && (badUrl(p.url) || !String(p.token_id || "").trim() || !p.token_secret)) {
+    errs.proxmox = "Proxmox needs your real URL (not an example address), a Token ID and a Secret before it can be saved. Fill them in, or untick \"Show my Proxmox server\".";
+    render(); $("sec-proxmox").scrollIntoView({ block: "center" }); toast("Not saved: Proxmox is incomplete.", true); return;
+  }
+  var ha = cfg.homeassistant;
+  if (ha && (badUrl(ha.url) || !String(ha.token || "").trim())) {
+    errs.home = "Home Assistant needs your real URL (not an example address) and an access token before it can be saved. Fill them in, or untick \"Show my smart home\".";
+    render(); $("sec-home").scrollIntoView({ block: "center" }); toast("Not saved: Home Assistant is incomplete.", true); return;
+  }
+  var b = $("savebtn"); b.disabled = true; b.textContent = "Saving...";
+  api("POST", "/api/setup/save", cfg).then(function (r) {
+    b.disabled = false; b.textContent = "Save configuration";
+    var m = authMsg(r);
+    if (m) { errs.general = m; render(); window.scrollTo(0, 0); return; }
+    if (r.status === 200 && r.data && r.data.ok) {
+      render();
+      toast("Saved. Screens now showing: " + (r.data.screens || []).join(", ") + ".");
+      fetch("/api/config.json").then(function (x) { return x.json(); }).then(function (c) { cfg = normalize(c); render(); });
+      return;
+    }
+    var msg = (r.data && r.data.error) || ("Save failed (HTTP " + r.status + ").");
+    if (r.status === 409) msg = "This server was started without a config file, so it cannot save. Restart it with --config FILE.";
+    var k = sectionOf(msg);
+    errs[k] = msg;
+    render();
+    var el = $("sec-" + k) || $("app");
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    toast("Not saved: " + msg, true);
+  });
+}
+
+$("pinbtn").addEventListener("click", unlock);
+$("pin").addEventListener("keydown", function (e) { if (e.key === "Enter") unlock(); });
+$("savebtn").addEventListener("click", save);
+if (pin()) { $("pin").value = pin(); unlock(); }
+</script>
+</body>
+</html>

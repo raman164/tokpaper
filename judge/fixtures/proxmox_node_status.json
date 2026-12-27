@@ -1,0 +1,36 @@
+{
+ "data": {
+  "cpu": 0,
+  "kversion": "Linux 6.8.12-28-pve #1 SMP PREEMPT_DYNAMIC PMX 6.8.12-28 (2026-05-28T12:14Z)",
+  "loadavg": [
+   "1.05",
+   "1.70",
+   "1.78"
+  ],
+  "memory": {
+   "free": 761880576,
+   "total": 67334807552,
+   "used": 38156812288
+  },
+  "pveversion": "pve-manager/8.4.19/a68fb383814bb1e6",
+  "rootfs": {
+   "avail": 79998742528,
+   "free": 85169479680,
+   "total": 100861726720,
+   "used": 15692247040
+  },
+  "swap": {
+   "free": 21794816,
+   "total": 8589930496,
+   "used": 8568135680
+  },
+  "uptime": 3531149,
+  "wait": 0,
+  "cpuinfo": {
+   "cores": 18,
+   "cpus": 36,
+   "model": "Intel(R) Xeon(R) CPU E5-2697 v4 @ 2.30GHz",
+   "sockets": 1
+  }
+ }
+}

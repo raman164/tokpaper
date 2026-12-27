@@ -1,0 +1,236 @@
+[
+ {
+  "entity_id": "light.kitchen_ceiling",
+  "state": "on",
+  "attributes": {
+   "friendly_name": "Kitchen ceiling",
+   "brightness": 204,
+   "color_mode": "brightness"
+  },
+  "last_changed": "2026-12-26T20:00:00+00:00",
+  "last_updated": "2026-12-26T20:00:00+00:00"
+ },
+ {
+  "entity_id": "light.living_lamp",
+  "state": "off",
+  "attributes": {
+   "friendly_name": "Living room lamp"
+  },
+  "last_changed": "2026-12-26T20:00:00+00:00",
+  "last_updated": "2026-12-26T20:00:00+00:00"
+ },
+ {
+  "entity_id": "light.bedroom",
+  "state": "unavailable",
+  "attributes": {
+   "friendly_name": "Bedroom light"
+  },
+  "last_changed": "2026-12-26T20:00:00+00:00",
+  "last_updated": "2026-12-26T20:00:00+00:00"
+ },
+ {
+  "entity_id": "switch.rig_plug",
+  "state": "on",
+  "attributes": {
+   "friendly_name": "Rig plug"
+  },
+  "last_changed": "2026-12-26T20:00:00+00:00",
+  "last_updated": "2026-12-26T20:00:00+00:00"
+ },
+ {
+  "entity_id": "sensor.rig_plug_power",
+  "state": "312.4",
+  "attributes": {
+   "friendly_name": "Rig plug Power",
+   "unit_of_measurement": "W",
+   "device_class": "power",
+   "state_class": "measurement"
+  },
+  "last_changed": "2026-12-26T20:00:00+00:00",
+  "last_updated": "2026-12-26T20:00:00+00:00"
+ },
+ {
+  "entity_id": "sensor.rig_plug_energy",
+  "state": "4.82",
+  "attributes": {
+   "friendly_name": "Rig plug Energy",
+   "unit_of_measurement": "kWh",
+   "device_class": "energy",
+   "state_class": "total_increasing"
+  },
+  "last_changed": "2026-12-26T20:00:00+00:00",
+  "last_updated": "2026-12-26T20:00:00+00:00"
+ },
+ {
+  "entity_id": "switch.nas_plug",
+  "state": "on",
+  "attributes": {
+   "friendly_name": "NAS plug"
+  },
+  "last_changed": "2026-12-26T20:00:00+00:00",
+  "last_updated": "2026-12-26T20:00:00+00:00"
+ },
+ {
+  "entity_id": "sensor.nas_plug_power",
+  "state": "0.11",
+  "attributes": {
+   "friendly_name": "NAS plug Power",
+   "unit_of_measurement": "kW",
+   "device_class": "power"
+  },
+  "last_changed": "2026-12-26T20:00:00+00:00",
+  "last_updated": "2026-12-26T20:00:00+00:00"
+ },
+ {
+  "entity_id": "switch.heater",
+  "state": "off",
+  "attributes": {
+   "friendly_name": "Space heater"
+  },
+  "last_changed": "2026-12-26T20:00:00+00:00",
+  "last_updated": "2026-12-26T20:00:00+00:00"
+ },
+ {
+  "entity_id": "sensor.office_temperature",
+  "state": "21.4",
+  "attributes": {
+   "friendly_name": "Office temperature",
+   "unit_of_measurement": "°C",
+   "device_class": "temperature"
+  },
+  "last_changed": "2026-12-26T20:00:00+00:00",
+  "last_updated": "2026-12-26T20:00:00+00:00"
+ },
+ {
+  "entity_id": "sensor.office_humidity",
+  "state": "38",
+  "attributes": {
+   "friendly_name": "Office humidity",
+   "unit_of_measurement": "%",
+   "device_class": "humidity"
+  },
+  "last_changed": "2026-12-26T20:00:00+00:00",
+  "last_updated": "2026-12-26T20:00:00+00:00"
+ },
+ {
+  "entity_id": "sensor.outdoor_temp",
+  "state": "-3.5",
+  "attributes": {
+   "friendly_name": "Porch temperature",
+   "unit_of_measurement": "°C",
+   "device_class": "temperature"
+  },
+  "last_changed": "2026-12-26T20:00:00+00:00",
+  "last_updated": "2026-12-26T20:00:00+00:00"
+ },
+ {
+  "entity_id": "sensor.phone_battery",
+  "state": "81",
+  "attributes": {
+   "friendly_name": "Phone battery",
+   "unit_of_measurement": "%",
+   "device_class": "battery"
+  },
+  "last_changed": "2026-12-26T20:00:00+00:00",
+  "last_updated": "2026-12-26T20:00:00+00:00"
+ },
+ {
+  "entity_id": "sensor.rig_plug_signal",
+  "state": "-61",
+  "attributes": {
+   "friendly_name": "Rig plug Signal",
+   "unit_of_measurement": "dBm",
+   "device_class": "signal_strength"
+  },
+  "last_changed": "2026-12-26T20:00:00+00:00",
+  "last_updated": "2026-12-26T20:00:00+00:00"
+ },
+ {
+  "entity_id": "binary_sensor.front_door",
+  "state": "off",
+  "attributes": {
+   "friendly_name": "Front door",
+   "device_class": "door"
+  },
+  "last_changed": "2026-12-26T20:00:00+00:00",
+  "last_updated": "2026-12-26T20:00:00+00:00"
+ },
+ {
+  "entity_id": "binary_sensor.hall_motion",
+  "state": "on",
+  "attributes": {
+   "friendly_name": "Hall motion",
+   "device_class": "motion"
+  },
+  "last_changed": "2026-12-26T20:00:00+00:00",
+  "last_updated": "2026-12-26T20:00:00+00:00"
+ },
+ {
+  "entity_id": "lock.front_door",
+  "state": "locked",
+  "attributes": {
+   "friendly_name": "Front door lock"
+  },
+  "last_changed": "2026-12-26T20:00:00+00:00",
+  "last_updated": "2026-12-26T20:00:00+00:00"
+ },
+ {
+  "entity_id": "climate.thermostat",
+  "state": "heat",
+  "attributes": {
+   "friendly_name": "Thermostat",
+   "current_temperature": 20.5,
+   "temperature": 21,
+   "hvac_action": "heating"
+  },
+  "last_changed": "2026-12-26T20:00:00+00:00",
+  "last_updated": "2026-12-26T20:00:00+00:00"
+ },
+ {
+  "entity_id": "sun.sun",
+  "state": "below_horizon",
+  "attributes": {
+   "friendly_name": "Sun"
+  },
+  "last_changed": "2026-12-26T20:00:00+00:00",
+  "last_updated": "2026-12-26T20:00:00+00:00"
+ },
+ {
+  "entity_id": "person.owner",
+  "state": "home",
+  "attributes": {
+   "friendly_name": "Owner"
+  },
+  "last_changed": "2026-12-26T20:00:00+00:00",
+  "last_updated": "2026-12-26T20:00:00+00:00"
+ },
+ {
+  "entity_id": "zone.home",
+  "state": "0",
+  "attributes": {
+   "friendly_name": "Home"
+  },
+  "last_changed": "2026-12-26T20:00:00+00:00",
+  "last_updated": "2026-12-26T20:00:00+00:00"
+ },
+ {
+  "entity_id": "update.home_assistant_core_update",
+  "state": "off",
+  "attributes": {
+   "friendly_name": "Home Assistant Core Update"
+  },
+  "last_changed": "2026-12-26T20:00:00+00:00",
+  "last_updated": "2026-12-26T20:00:00+00:00"
+ },
+ {
+  "entity_id": "sensor.broken_power",
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "Broken plug Power",
+   "unit_of_measurement": "W",
+   "device_class": "power"
+  },
+  "last_changed": "2026-12-26T20:00:00+00:00",
+  "last_updated": "2026-12-26T20:00:00+00:00"
+ }
+]

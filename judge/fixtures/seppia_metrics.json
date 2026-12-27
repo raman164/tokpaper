@@ -1,0 +1,50 @@
+{
+ "engine": {
+  "model": "qwen4-35b-a3b-ud-iq4_xs",
+  "version": "0.1.89",
+  "context": 65536
+ },
+ "live": {
+  "state": "generating",
+  "queued": 1,
+  "tok_s": 131.4,
+  "phase": "decode"
+ },
+ "requests": [
+  {
+   "duration_s": 4.3,
+   "prompt_tokens": 4118,
+   "reused": 3013,
+   "output_tokens": 547,
+   "decode_tok_s": 148.2
+  },
+  {
+   "duration_s": 1.4,
+   "prompt_tokens": 2998,
+   "reused": 0,
+   "output_tokens": 16,
+   "decode_tok_s": 117.6
+  },
+  {
+   "duration_s": 2.2,
+   "prompt_tokens": 7212,
+   "reused": 5978,
+   "output_tokens": 184,
+   "decode_tok_s": 117.9
+  },
+  {
+   "duration_s": 1.2,
+   "prompt_tokens": 5891,
+   "reused": 4763,
+   "output_tokens": 88,
+   "decode_tok_s": 138.5
+  }
+ ],
+ "totals": {
+  "requests": 161,
+  "prompt_tokens": 4480847,
+  "reused": 4117103,
+  "output_tokens": 74615
+ },
+ "time": 1798333245.5
+}

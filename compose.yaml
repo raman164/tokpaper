@@ -1,0 +1,9 @@
+services:
+  tokpaper:
+    build: .
+    image: tokpaper:latest
+    # host networking: LAN discovery (UDP broadcast on 48090) does not work through Docker's bridge.
+    network_mode: host
+    volumes:
+      - ./config:/config
+    restart: unless-stopped

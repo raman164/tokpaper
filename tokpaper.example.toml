@@ -1,0 +1,77 @@
+# TokPaper example configuration.
+# Copy to tokpaper.toml, edit, then run:  python -m tokpaper check-config tokpaper.toml
+# Every section is optional; an empty file is valid. Addresses below are documentation placeholders.
+
+# --- Where the dashboard data server listens ------------------------------------------------
+[server]
+name = "homelab"    # shown when e-readers find this server (1-40 chars; default: this machine's hostname)
+host = "0.0.0.0"     # bind address (default 0.0.0.0)
+port = 8090          # 1-65535 (default 8090)
+refresh_s = 10       # suggested refresh interval for clients, seconds (default 10)
+
+# --- Weather (Open-Meteo, no API key needed) ------------------------------------------------
+[weather]
+name = "Springfield"  # label shown on the dashboard
+lat = 39.8            # -90..90
+lon = -89.6           # -180..180
+units = "metric"      # "metric" or "imperial"
+
+# --- Hosts ----------------------------------------------------------------------------------
+# gpu = "none"  : just report the host as online (no stats)
+# gpu = "local" : run nvidia-smi on the machine running TokPaper
+# gpu = "agent" : fetch http://address:agent_port/stats from `python -m tokpaper agent` on that host
+[[hosts]]
+name = "gpu-box"
+address = "192.0.2.10"   # or a hostname such as gpu-box.local
+gpu = "agent"
+agent_port = 9077        # default 9077
+
+[[hosts]]
+name = "nas"
+address = "192.0.2.11"
+gpu = "none"
+
+# --- LLM engines ----------------------------------------------------------------------------
+# kind = "vllm"     : reads <url>/metrics (Prometheus)
+# kind = "llamacpp" : reads <url>/metrics (start llama-server with --metrics)
+# kind = "ollama"   : reads <url>/api/ps
+[[engines]]
+name = "main-llm"
+kind = "vllm"
+url = "http://192.0.2.10:8000"
+
+[[engines]]
+name = "llamacpp-box"
+kind = "llamacpp"
+url = "http://192.0.2.10:8080"
+
+[[engines]]
+name = "laptop-ollama"
+kind = "ollama"
+url = "http://198.51.100.12:11434"
+
+# --- Proxmox VE (read-only API token) -------------------------------------------------------
+# Create the token with the PVEAuditor role (see README). Keep the secret out of this file:
+# "env:NAME" reads it from the environment variable NAME at startup.
+[proxmox]
+url = "https://192.0.2.20:8006"
+token_id = "tokpaper@pve!dashboard"   # user@realm!tokenname
+token_secret = "env:PVE_SECRET"
+verify_tls = false                    # default true; false for the default self-signed certificate
+# node = "pve"                        # optional: restrict to one node
+
+# --- Service checks -------------------------------------------------------------------------
+# check = "tcp"  needs host + port;  check = "http" needs url (any status below 500 counts as up).
+[[services]]
+name = "ssh"
+group = "infra"          # grouping label (default "other")
+check = "tcp"
+host = "192.0.2.11"
+port = 22
+timeout_s = 3.0          # default 3.0
+
+[[services]]
+name = "photos"
+group = "apps"
+check = "http"
+url = "http://192.0.2.11:2283"

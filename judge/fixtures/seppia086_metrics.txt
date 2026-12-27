@@ -1,0 +1,251 @@
+# HELP seppia_requests_running Number of currently running requests per model.
+# TYPE seppia_requests_running gauge
+seppia_requests_running{model="qwen4-35b-a3b-ud-iq4_xs"} 0
+# HELP seppia_requests_waiting Number of waiting requests per model.
+# TYPE seppia_requests_waiting gauge
+seppia_requests_waiting{model="qwen4-35b-a3b-ud-iq4_xs"} 0
+# HELP seppia_requests_parked Current number of running requests temporarily preempted (KV-parked) and awaiting KV re-promotion.
+# TYPE seppia_requests_parked gauge
+seppia_requests_parked{model="qwen4-35b-a3b-ud-iq4_xs"} 0
+# HELP seppia_requests_running_peak Peak concurrent running requests per model.
+# TYPE seppia_requests_running_peak gauge
+seppia_requests_running_peak{model="qwen4-35b-a3b-ud-iq4_xs"} 0
+# HELP seppia_requests_waiting_peak Peak queued waiting requests per model.
+# TYPE seppia_requests_waiting_peak gauge
+seppia_requests_waiting_peak{model="qwen4-35b-a3b-ud-iq4_xs"} 1
+# HELP seppia_batch_size_current Current decode batch size per model.
+# TYPE seppia_batch_size_current gauge
+seppia_batch_size_current{model="qwen4-35b-a3b-ud-iq4_xs"} 0
+# HELP seppia_batch_size_max Configured maximum decode batch size per model.
+# TYPE seppia_batch_size_max gauge
+seppia_batch_size_max{model="qwen4-35b-a3b-ud-iq4_xs"} 8
+# HELP seppia_live_prefill_tok_s Live rolling-window prefill throughput in tokens per second.
+# TYPE seppia_live_prefill_tok_s gauge
+seppia_live_prefill_tok_s{model="qwen4-35b-a3b-ud-iq4_xs"} 0.000
+# HELP seppia_live_decode_tok_s Live rolling-window decode throughput in tokens per second.
+# TYPE seppia_live_decode_tok_s gauge
+seppia_live_decode_tok_s{model="qwen4-35b-a3b-ud-iq4_xs"} 0.000
+# HELP seppia_moe_cache_slots_live Currently mapped MoE VRAM cache slots per model.
+# TYPE seppia_moe_cache_slots_live gauge
+seppia_moe_cache_slots_live{model="qwen4-35b-a3b-ud-iq4_xs"} 74
+# HELP seppia_moe_cache_slots_max Maximum MoE VRAM cache slots per model.
+# TYPE seppia_moe_cache_slots_max gauge
+seppia_moe_cache_slots_max{model="qwen4-35b-a3b-ud-iq4_xs"} 75
+# HELP seppia_kv_mapped_pages Currently VMM-mapped KV cache pages per model.
+# TYPE seppia_kv_mapped_pages gauge
+seppia_kv_mapped_pages{model="qwen4-35b-a3b-ud-iq4_xs"} 512
+# HELP seppia_kv_reserved_pages Reserved virtual address KV cache pages per model.
+# TYPE seppia_kv_reserved_pages gauge
+seppia_kv_reserved_pages{model="qwen4-35b-a3b-ud-iq4_xs"} 4096
+# HELP seppia_kv_cache_usage_ratio Ratio of used KV cache to capacity by tier.
+# TYPE seppia_kv_cache_usage_ratio gauge
+seppia_kv_cache_usage_ratio{model="qwen4-35b-a3b-ud-iq4_xs",tier="l1_vram"} 0.001547
+seppia_kv_cache_usage_ratio{model="qwen4-35b-a3b-ud-iq4_xs",tier="l2_ram"} 0.000000
+# HELP seppia_kv_cache_bytes Used KV cache bytes by tier.
+# TYPE seppia_kv_cache_bytes gauge
+seppia_kv_cache_bytes{model="qwen4-35b-a3b-ud-iq4_xs",tier="l1_vram"} 83886080
+seppia_kv_cache_bytes{model="qwen4-35b-a3b-ud-iq4_xs",tier="l2_ram"} 0
+# HELP seppia_kv_cache_capacity_bytes KV cache capacity bytes by tier.
+# TYPE seppia_kv_cache_capacity_bytes gauge
+seppia_kv_cache_capacity_bytes{model="qwen4-35b-a3b-ud-iq4_xs",tier="l1_vram"} 272629760
+seppia_kv_cache_capacity_bytes{model="qwen4-35b-a3b-ud-iq4_xs",tier="l2_ram"} 3162034176
+# HELP seppia_model_loaded Model lifecycle state indicator (1 for active state).
+# TYPE seppia_model_loaded gauge
+seppia_model_loaded{model="qwen4-35b-a3b-ud-iq4_xs",state="ready"} 1
+# HELP seppia_server_draining 1 when server is draining new requests.
+# TYPE seppia_server_draining gauge
+seppia_server_draining 0
+# HELP seppia_runtime_limit Active runtime control limit values.
+# TYPE seppia_runtime_limit gauge
+seppia_runtime_limit{name="max_queue"} 64
+seppia_runtime_limit{name="max_batch"} 8
+seppia_runtime_limit{name="max_connections"} 1024
+seppia_runtime_limit{name="rpm_limit"} 0
+seppia_runtime_limit{name="tpm_limit"} 0
+# HELP seppia_requests_rejected_total Total rejected HTTP requests by code and reason.
+# TYPE seppia_requests_rejected_total counter
+seppia_requests_rejected_total{code="400",reason="bad_request"} 0
+seppia_requests_rejected_total{code="401",reason="unauthorized"} 0
+seppia_requests_rejected_total{code="403",reason="forbidden"} 0
+seppia_requests_rejected_total{code="404",reason="unknown_model"} 0
+seppia_requests_rejected_total{code="404",reason="not_found"} 2
+seppia_requests_rejected_total{code="409",reason="conflict"} 0
+seppia_requests_rejected_total{code="411",reason="length_required"} 0
+seppia_requests_rejected_total{code="413",reason="payload_too_large"} 0
+seppia_requests_rejected_total{code="431",reason="header_too_large"} 0
+seppia_requests_rejected_total{code="429",reason="rate_limit"} 0
+seppia_requests_rejected_total{code="503",reason="server_busy"} 0
+seppia_requests_rejected_total{code="503",reason="draining"} 0
+seppia_requests_rejected_total{code="500",reason="internal_error"} 0
+# HELP seppia_requests_total Total completed inference requests by model, protocol, and finish reason.
+# TYPE seppia_requests_total counter
+seppia_requests_total{model="qwen4-35b-a3b-ud-iq4_xs",protocol="chat_completions",finish="stop"} 1
+# HELP seppia_requests_cancelled_total Total cancelled inference requests by model and source.
+# TYPE seppia_requests_cancelled_total counter
+seppia_requests_cancelled_total{model="qwen4-35b-a3b-ud-iq4_xs",source="client_disconnect"} 0
+seppia_requests_cancelled_total{model="qwen4-35b-a3b-ud-iq4_xs",source="admin"} 0
+seppia_requests_cancelled_total{model="qwen4-35b-a3b-ud-iq4_xs",source="timeout"} 0
+seppia_requests_cancelled_total{model="qwen4-35b-a3b-ud-iq4_xs",source="shutdown"} 0
+# HELP seppia_preemptions_total Total KV preemptions per model.
+# TYPE seppia_preemptions_total counter
+seppia_preemptions_total{model="qwen4-35b-a3b-ud-iq4_xs"} 0
+# HELP seppia_prefix_cache_hits_tokens_total Total prompt tokens served from prefix cache by tier.
+# TYPE seppia_prefix_cache_hits_tokens_total counter
+seppia_prefix_cache_hits_tokens_total{model="qwen4-35b-a3b-ud-iq4_xs",tier="l1_vram"} 0
+seppia_prefix_cache_hits_tokens_total{model="qwen4-35b-a3b-ud-iq4_xs",tier="l2_ram"} 0
+seppia_prefix_cache_hits_tokens_total{model="qwen4-35b-a3b-ud-iq4_xs",tier="l3_disk"} 0
+# HELP seppia_prefix_cache_queries_tokens_total Total prompt tokens queried against prefix cache.
+# TYPE seppia_prefix_cache_queries_tokens_total counter
+seppia_prefix_cache_queries_tokens_total{model="qwen4-35b-a3b-ud-iq4_xs"} 29
+# HELP seppia_tokens_prompt_total Total prompt tokens processed.
+# TYPE seppia_tokens_prompt_total counter
+seppia_tokens_prompt_total{model="qwen4-35b-a3b-ud-iq4_xs"} 29
+# HELP seppia_tokens_generated_total Total completion tokens generated.
+# TYPE seppia_tokens_generated_total counter
+seppia_tokens_generated_total{model="qwen4-35b-a3b-ud-iq4_xs"} 74
+# HELP seppia_spec_draft_tokens_total Total speculative draft tokens proposed.
+# TYPE seppia_spec_draft_tokens_total counter
+seppia_spec_draft_tokens_total{model="qwen4-35b-a3b-ud-iq4_xs"} 85
+# HELP seppia_spec_accepted_tokens_total Total speculative draft tokens accepted.
+# TYPE seppia_spec_accepted_tokens_total counter
+seppia_spec_accepted_tokens_total{model="qwen4-35b-a3b-ud-iq4_xs"} 47
+# HELP seppia_spec_accept_rate Latest speculative tokens accepted per round.
+# TYPE seppia_spec_accept_rate gauge
+seppia_spec_accept_rate{model="qwen4-35b-a3b-ud-iq4_xs"} 1.8070
+# HELP seppia_gpu_vram_used_bytes GPU VRAM used in bytes.
+# TYPE seppia_gpu_vram_used_bytes gauge
+seppia_gpu_vram_used_bytes{device="0"} 12615221248
+# HELP seppia_gpu_vram_total_bytes GPU VRAM total in bytes.
+# TYPE seppia_gpu_vram_total_bytes gauge
+seppia_gpu_vram_total_bytes{device="0"} 12884901888
+# HELP seppia_gpu_sm_utilization_ratio GPU SM utilization ratio [0, 1].
+# TYPE seppia_gpu_sm_utilization_ratio gauge
+seppia_gpu_sm_utilization_ratio{device="0"} 0.0000
+# HELP seppia_gpu_mem_utilization_ratio GPU memory utilization ratio [0, 1].
+# TYPE seppia_gpu_mem_utilization_ratio gauge
+seppia_gpu_mem_utilization_ratio{device="0"} 0.0100
+# HELP seppia_gpu_temp_celsius GPU temperature in Celsius.
+# TYPE seppia_gpu_temp_celsius gauge
+seppia_gpu_temp_celsius{device="0"} 43
+# HELP seppia_gpu_power_watts GPU power draw in watts.
+# TYPE seppia_gpu_power_watts gauge
+seppia_gpu_power_watts{device="0"} 23.473
+# HELP seppia_gpu_power_limit_watts GPU enforced power limit in watts.
+# TYPE seppia_gpu_power_limit_watts gauge
+seppia_gpu_power_limit_watts{device="0"} 170.000
+# HELP seppia_gpu_throttle_active GPU clock throttle active indicator.
+# TYPE seppia_gpu_throttle_active gauge
+seppia_gpu_throttle_active{device="0",reason="thermal"} 0
+seppia_gpu_throttle_active{device="0",reason="sw_thermal"} 0
+seppia_gpu_throttle_active{device="0",reason="power"} 0
+seppia_gpu_throttle_active{device="0",reason="hw_slowdown"} 0
+# HELP seppia_gpu_ecc_errors_total GPU volatile ECC errors total.
+# TYPE seppia_gpu_ecc_errors_total counter
+# HELP seppia_perf_gate_active Fast-path performance gate active indicator (1 = ON, 0 = OFF/N/A).
+# TYPE seppia_perf_gate_active gauge
+seppia_perf_gate_active{model="qwen4-35b-a3b-ud-iq4_xs",gate="decode_graph"} 1
+seppia_perf_gate_active{model="qwen4-35b-a3b-ud-iq4_xs",gate="spec_graph"} 1
+seppia_perf_gate_active{model="qwen4-35b-a3b-ud-iq4_xs",gate="mega_graph"} 0
+seppia_perf_gate_active{model="qwen4-35b-a3b-ud-iq4_xs",gate="wide_suffix"} 0
+seppia_perf_gate_active{model="qwen4-35b-a3b-ud-iq4_xs",gate="batch_tree"} 0
+seppia_perf_gate_active{model="qwen4-35b-a3b-ud-iq4_xs",gate="l2_hints"} 1
+seppia_perf_gate_active{model="qwen4-35b-a3b-ud-iq4_xs",gate="l2_persist"} 0
+seppia_perf_gate_active{model="qwen4-35b-a3b-ud-iq4_xs",gate="prefill_gemm_pin"} 0
+seppia_perf_gate_active{model="qwen4-35b-a3b-ud-iq4_xs",gate="sliding_l2_split"} 0
+seppia_perf_gate_active{model="qwen4-35b-a3b-ud-iq4_xs",gate="moe_mma"} 1
+# HELP seppia_spill_hit_ratio Spilled-MoE GPU LRU hit ratio [0, 1].
+# TYPE seppia_spill_hit_ratio gauge
+seppia_spill_hit_ratio{model="qwen4-35b-a3b-ud-iq4_xs",mode="gpu"} 0.0000
+# HELP seppia_spill_cpu_misses_total Total spilled-MoE CPU-in-place expert misses.
+# TYPE seppia_spill_cpu_misses_total counter
+seppia_spill_cpu_misses_total{model="qwen4-35b-a3b-ud-iq4_xs"} 0
+# HELP seppia_spill_promotions_total Total spilled-MoE GPU LRU promotions.
+# TYPE seppia_spill_promotions_total counter
+seppia_spill_promotions_total{model="qwen4-35b-a3b-ud-iq4_xs"} 0
+# HELP seppia_spill_crossover_tokens Calibrated CPU-vs-GPU prefill crossover token count.
+# TYPE seppia_spill_crossover_tokens gauge
+seppia_spill_crossover_tokens{model="qwen4-35b-a3b-ud-iq4_xs"} 0
+# HELP seppia_perf_fallback_notes_total Total performance fallback notes emitted by tag.
+# TYPE seppia_perf_fallback_notes_total counter
+seppia_perf_fallback_notes_total{tag="startup_pressure"} 1
+# HELP seppia_ttft_seconds Time to first token in seconds.
+# TYPE seppia_ttft_seconds histogram
+seppia_ttft_seconds_bucket{le="0.01"} 0
+seppia_ttft_seconds_bucket{le="0.025"} 0
+seppia_ttft_seconds_bucket{le="0.05"} 0
+seppia_ttft_seconds_bucket{le="0.1"} 0
+seppia_ttft_seconds_bucket{le="0.25"} 1
+seppia_ttft_seconds_bucket{le="0.5"} 1
+seppia_ttft_seconds_bucket{le="1"} 1
+seppia_ttft_seconds_bucket{le="2.5"} 1
+seppia_ttft_seconds_bucket{le="5"} 1
+seppia_ttft_seconds_bucket{le="10"} 1
+seppia_ttft_seconds_bucket{le="30"} 1
+seppia_ttft_seconds_bucket{le="60"} 1
+seppia_ttft_seconds_bucket{le="+Inf"} 1
+seppia_ttft_seconds_sum 0.182306
+seppia_ttft_seconds_count 1
+# HELP seppia_tpot_seconds Time per output token in seconds.
+# TYPE seppia_tpot_seconds histogram
+seppia_tpot_seconds_bucket{le="0.001"} 0
+seppia_tpot_seconds_bucket{le="0.002"} 0
+seppia_tpot_seconds_bucket{le="0.005"} 0
+seppia_tpot_seconds_bucket{le="0.01"} 1
+seppia_tpot_seconds_bucket{le="0.02"} 1
+seppia_tpot_seconds_bucket{le="0.05"} 1
+seppia_tpot_seconds_bucket{le="0.1"} 1
+seppia_tpot_seconds_bucket{le="0.25"} 1
+seppia_tpot_seconds_bucket{le="0.5"} 1
+seppia_tpot_seconds_bucket{le="1"} 1
+seppia_tpot_seconds_bucket{le="+Inf"} 1
+seppia_tpot_seconds_sum 0.009866
+seppia_tpot_seconds_count 1
+# HELP seppia_itl_seconds Inter-token latency in seconds.
+# TYPE seppia_itl_seconds histogram
+seppia_itl_seconds_bucket{le="0.001"} 47
+seppia_itl_seconds_bucket{le="0.002"} 47
+seppia_itl_seconds_bucket{le="0.005"} 47
+seppia_itl_seconds_bucket{le="0.01"} 47
+seppia_itl_seconds_bucket{le="0.02"} 50
+seppia_itl_seconds_bucket{le="0.05"} 72
+seppia_itl_seconds_bucket{le="0.1"} 73
+seppia_itl_seconds_bucket{le="0.25"} 73
+seppia_itl_seconds_bucket{le="0.5"} 73
+seppia_itl_seconds_bucket{le="1"} 73
+seppia_itl_seconds_bucket{le="+Inf"} 73
+seppia_itl_seconds_sum 0.720192
+seppia_itl_seconds_count 73
+# HELP seppia_request_queue_time_seconds Request queue wait time in seconds.
+# TYPE seppia_request_queue_time_seconds histogram
+seppia_request_queue_time_seconds_bucket{le="0.01"} 1
+seppia_request_queue_time_seconds_bucket{le="0.025"} 1
+seppia_request_queue_time_seconds_bucket{le="0.05"} 1
+seppia_request_queue_time_seconds_bucket{le="0.1"} 1
+seppia_request_queue_time_seconds_bucket{le="0.25"} 1
+seppia_request_queue_time_seconds_bucket{le="0.5"} 1
+seppia_request_queue_time_seconds_bucket{le="1"} 1
+seppia_request_queue_time_seconds_bucket{le="2.5"} 1
+seppia_request_queue_time_seconds_bucket{le="5"} 1
+seppia_request_queue_time_seconds_bucket{le="10"} 1
+seppia_request_queue_time_seconds_bucket{le="30"} 1
+seppia_request_queue_time_seconds_bucket{le="60"} 1
+seppia_request_queue_time_seconds_bucket{le="120"} 1
+seppia_request_queue_time_seconds_bucket{le="+Inf"} 1
+seppia_request_queue_time_seconds_sum 0.000019
+seppia_request_queue_time_seconds_count 1
+# HELP seppia_e2e_request_latency_seconds End-to-end request latency in seconds.
+# TYPE seppia_e2e_request_latency_seconds histogram
+seppia_e2e_request_latency_seconds_bucket{le="0.1"} 0
+seppia_e2e_request_latency_seconds_bucket{le="0.25"} 0
+seppia_e2e_request_latency_seconds_bucket{le="0.5"} 0
+seppia_e2e_request_latency_seconds_bucket{le="1"} 1
+seppia_e2e_request_latency_seconds_bucket{le="2.5"} 1
+seppia_e2e_request_latency_seconds_bucket{le="5"} 1
+seppia_e2e_request_latency_seconds_bucket{le="10"} 1
+seppia_e2e_request_latency_seconds_bucket{le="30"} 1
+seppia_e2e_request_latency_seconds_bucket{le="60"} 1
+seppia_e2e_request_latency_seconds_bucket{le="120"} 1
+seppia_e2e_request_latency_seconds_bucket{le="300"} 1
+seppia_e2e_request_latency_seconds_bucket{le="+Inf"} 1
+seppia_e2e_request_latency_seconds_sum 0.903026
+seppia_e2e_request_latency_seconds_count 1
