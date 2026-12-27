@@ -73,6 +73,8 @@ KOReader does not exist on iOS, so the server also serves a tiny web page that t
 2. On iPad or iPhone: Safari, Share, **Add to Home Screen**. It then opens full screen like an app and keeps the screen awake.
 3. Tap the right third of the screen for the next screen, the left third for the previous one, the middle for a small menu (theme, fullscreen). Swiping left and right also works, and so do the arrow keys.
 
+On the clock screen the colon blinks, like on Android.
+
 Options go in the address: `?theme=dark|paper|paper-color` (remembered per device) and `?screen=home` to start on a given screen. On the Home screen you can tap a light or plug to toggle it, with the same confirmation rules as on e-readers.
 
 Like the rest of TokPaper, `/view` is for your LAN only. Do not expose it to the internet.

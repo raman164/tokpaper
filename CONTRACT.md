@@ -592,3 +592,7 @@ KOReader does not exist on iOS. The server already renders PNGs, so a tiny same-
 ### Docs
 - README: new section "Any browser: iPad, iPhone, old laptops" — open `http://<server>:8098/view`, Safari → Share → Add to Home Screen; `?theme=` / `?screen=`; note it's LAN-only like the rest. Add `/view` to the screens/feature bullets where it fits. Keep all README privacy rules (no real IPs, 192.0.2.x only).
 - docs/index.html: add "iPad & any browser" to the Supported devices table.
+
+## §38 /view: clock colon blink (2026-12-27)
+- view.html: while the current screen is "clock", fetch `/api/clock.json` with the SAME w/h/theme/shift params used for the image request (shift=auto) right after each clock image is shown; place an absolutely-positioned div over `colon_box` (image px → CSS px using the same object-fit: contain mapping as the hit boxes, including the reqW/imgW rescale), background = the returned `bg`; toggle its visibility every 500 ms (visible = colon hidden). Hide the div and stop the timer when leaving the clock screen, when the image is reloaded until the new clock.json arrives, while document.hidden, and on resize. Never cover anything when clock.json fails.
+- README "Any browser" section: one line "On the clock screen the colon blinks, like on Android."

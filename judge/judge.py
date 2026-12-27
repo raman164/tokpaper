@@ -1187,7 +1187,7 @@ def _():
     assert len(s["services"]) >= 8 and len({x["group"] for x in s["services"]}) >= 3 and any(not x["up"] for x in s["services"])
     assert len(s["weather"]["hourly"]) == 24 and len(s["weather"]["daily"]) == 7 and s["errors"] == {}
     import tokpaper
-    assert tokpaper.__version__ == "0.5.1"
+    assert tokpaper.__version__ == "0.6.0"
 
 
 @check("server", "server: endpoints, params, 400/404, no-store, auto shift matches render()")
@@ -1208,7 +1208,7 @@ def _():
     try:
         c, hd, b = get("/health"); assert c == 200 and b.strip() == b"ok" and hd.get("Cache-Control") == "no-store"
         c, hd, b = get("/api/screens.json"); j = json.loads(b)
-        assert c == 200 and j == {"screens": list(R.SCREENS), "refresh_s": 15, "version": "0.5.1", "server_name": __import__("socket").gethostname().strip()[:40] or "tokpaper"}, j
+        assert c == 200 and j == {"screens": list(R.SCREENS), "refresh_s": 15, "version": "0.6.0", "server_name": __import__("socket").gethostname().strip()[:40] or "tokpaper"}, j
         c, hd, b = get("/api/snapshot.json"); assert c == 200 and json.loads(b) == json.loads(json.dumps(demo))
         c, hd, b = get("/screen/overview.png?w=600&h=800&theme=paper")
         from PIL import Image
@@ -1261,7 +1261,7 @@ def _():
         assert "window.confirm" not in t, "use an in-page dialog, not window.confirm"
         for need in ("apple-mobile-web-app-capable", "viewport-fit=cover", "/view/icon.png", "/view/manifest.json",
                      "/api/screens.json", "/screen/", "shift=auto", "devicePixelRatio", "wakeLock", "visibilitychange",
-                     "/api/home/hits.json", "/api/home/toggle", "X-TokPaper", "SPDX-License-Identifier"):
+                     "/api/home/hits.json", "/api/home/toggle", "X-TokPaper", "SPDX-License-Identifier", "/api/clock.json", "colon_box"):
             assert need in t, "view.html lacks " + need
         c, hd, b = get("/view/icon.png")
         from PIL import Image
