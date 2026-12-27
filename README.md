@@ -19,6 +19,11 @@ Website: <https://tokpaper.com> · Source: <https://github.com/raman164/tokpaper
   <img src="docs/img/kobo-colour.png" alt="Colour e-ink theme on a Kobo Libra Colour" width="260">
 </p>
 
+<p align="center">
+  <img src="docs/img/kobo-gpus.png" alt="GPUs screen on a Kobo Libra Colour" width="260">
+  <img src="docs/img/kobo-weather.png" alt="Weather screen on a Kobo Libra Colour" width="260">
+</p>
+
 All screenshots use the built-in demo data (`tokpaper serve --demo`).
 
 ## What makes it different
