@@ -6,4 +6,4 @@ Phase 1 provides the data layer: configuration, collectors, a hub that merges ev
 one snapshot, host auto-detection and a small command line interface.
 """
 
-__version__ = "0.5.0"
+__version__ = "0.5.1"
