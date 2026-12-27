@@ -563,3 +563,12 @@ On Kobo, `socket.udp()` is created lazily, so `setoption("broadcast", true)` fai
 ## §35 Plugin robustness (2026-12-27)
 - If a screen request returns HTTP 400/404 (screen no longer offered by the server), the plugin re-fetches `/api/screens.json`, adopts the new list, clamps `idx`, and shows the next valid screen — never an "unreachable" notice for this case.
 - Orientation diagnostics: every time the plugin requests a rotation, and on each `update`, log at info level one line `TokPaper: rotation want=<w> mode=<Screen:getRotationMode()> size=<w>x<h>` (only when it changed since the last log line) — so the open Tab bug can be diagnosed from logcat.
+
+## §36 Orientation: the real screen shape is the only truth (2026-12-27, replaces §32 logic)
+Evidence (Galaxy Tab, KOReader v2026.07.1, logcat): with the screen ALREADY landscape (2560x1600) `Screen:getRotationMode()` reported 0 on some starts and 3 on others. With orientation "landscape" the old code saw mode 0 ≠ 3 and called setRotation(3) → Android went REVERSE_PORTRAIT. Mode numbers do not map to shapes reliably on Android; only width/height do.
+- `shapeOk()` stays the test (landscape ⇔ w > h, portrait ⇔ w < h, auto ⇔ always true).
+- `DashView:init` and `enforceRotation`: if `shapeOk()` → do NOTHING (no setRotation, no Screen:setRotationMode, `saved_rotation` stays nil, gsensor untouched). A mode-number mismatch alone never triggers a rotation.
+- Only when the shape is wrong: remember `saved_rotation` (first time only), disable the g-sensor as today, and rotate by 90° RELATIVE to the current mode: candidates `(cur+3)%4` then `(cur+1)%4` (both flip the shape on any device). Apply the first via `setRotation`; re-check the shape 1.5 s later (Android applies rotation asynchronously); if still wrong apply the second candidate; after both, stop trying for this open (log `TokPaper: rotation gave up`). Each attempt is logged with logRotation.
+- Remove the §32 "force Screen:setRotationMode(want) even if mode already equals want" step. Keep the 2-s anti-fight guard for later re-checks (e.g. after onSetRotationMode), and the 1.5 s / 5 s post-open re-checks — they also only act when the shape is wrong.
+- On close: restore `saved_rotation` only if this open actually rotated; then restore the g-sensor setting as today.
+- No behaviour change for "auto".

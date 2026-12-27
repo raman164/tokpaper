@@ -168,7 +168,7 @@ end
 -- event makes the file manager / reader underneath relayout (as KOReader's own rotation does);
 -- calling Screen:setRotationMode directly afterwards guarantees the framebuffer really changed.
 local last_rot_log
-local function logRotation(want)
+local function logRotation(want)  -- want: optional target mode (nil = just state)
     pcall(function()
         local line = string.format("TokPaper: rotation want=%s mode=%s size=%dx%d", tostring(want),
             tostring(Screen:getRotationMode()), Screen:getWidth(), Screen:getHeight())
@@ -184,13 +184,6 @@ local function setRotation(mode)
             if Screen:getRotationMode() ~= mode then Screen:setRotationMode(mode) end
         end
     end)
-end
-
-local function wantedRotation()
-    local o = G_reader_settings:readSetting(KEY_ORIENT) or "auto"
-    if o == "landscape" then return Screen.DEVICE_ROTATED_COUNTER_CLOCKWISE end
-    if o == "portrait" then return Screen.DEVICE_ROTATED_UPRIGHT end
-    return nil
 end
 
 -- True when the real screen shape matches the configured orientation (mode number alone is not trusted).
@@ -224,20 +217,13 @@ local DashView = InputContainer:extend{
 function DashView:init()
     self.is_android = Device:isAndroid()
     dashboard_open = true
-    -- Orientation setting: remember the current rotation, switch, restore on close.
-    local want = wantedRotation()
-    if want ~= nil then
-        self.saved_rotation = Screen:getRotationMode()
-        setRotation(want)
-        -- Ignore the accelerometer while open, or KOReader may rotate us back; restored on close.
-        self.prev_ignore_gsensor = G_reader_settings:readSetting("input_ignore_gsensor")
-        G_reader_settings:saveSetting("input_ignore_gsensor", true)   -- in memory only, not flushed
-        pcall(function() Device:toggleGSensor(false) end)
-        self.gsensor_changed = true
-        -- KOReader (e.g. the file manager restoring its own rotation) can rotate AFTER us: check again shortly.
-        UIManager:scheduleIn(1.5, function() if not self.closed then self:update(false) end end)
-        UIManager:scheduleIn(5, function() if not self.closed then self:update(false) end end)
-    end
+    -- Orientation: only the real screen shape matters (§36). Nothing happens when it already matches.
+    self.recheck_fn = function() if not self.closed then self:update(false) end end
+    self.recheck2_fn = function() if not self.closed then self:update(false) end end
+    self.fix_fn = function() if not self.closed then pcall(self.enforceRotation, self, true); self:update(false) end end
+    pcall(self.enforceRotation, self, true)
+    UIManager:scheduleIn(1.5, self.recheck_fn)
+    UIManager:scheduleIn(5, self.recheck2_fn)
     self:setDims()
     if Device:isTouchDevice() then
         self.ges_events = {
@@ -293,22 +279,41 @@ end
 -- On any failure the previous image stays on screen and a small notice is shown.
 -- If a fixed orientation is configured and something rotated the screen away from it,
 -- rotate back. At most once per 2 s so two rotators can never fight in a loop.
-function DashView:enforceRotation()
-    local want = wantedRotation()
-    if want == nil then return end
-    if Screen:getRotationMode() == want and shapeOk() then return end
+function DashView:enforceRotation(no_guard)
+    if self.closed then return end
+    if shapeOk() then self.rot_tries = 0; self.rot_gave_up = nil; return end
+    if self.rot_gave_up then return end
     local now = monoSeconds()
-    if self.last_forced and now - self.last_forced < 2 then return end
+    if not no_guard and self.last_forced and now - self.last_forced < 2 then return end
     self.last_forced = now
-    setRotation(want)
-    -- Mode number can match while the real shape is wrong (Android re-rotated the activity): force it.
-    if not shapeOk() then pcall(function() Screen:setRotationMode(want) end) end
+    if (self.rot_tries or 0) >= 2 then
+        self.rot_gave_up = true
+        logger.info("TokPaper: rotation gave up")
+        return
+    end
+    if self.saved_rotation == nil then
+        self.saved_rotation = Screen:getRotationMode()
+        -- Ignore the accelerometer while open, or KOReader may rotate us back; restored on close.
+        self.prev_ignore_gsensor = G_reader_settings:readSetting("input_ignore_gsensor")
+        G_reader_settings:saveSetting("input_ignore_gsensor", true)   -- in memory only, not flushed
+        pcall(function() Device:toggleGSensor(false) end)
+        self.gsensor_changed = true
+    end
+    local cur = Screen:getRotationMode()
+    if not self.rot_tries or self.rot_tries == 0 then self.rot_base = cur end
+    local base = tonumber(self.rot_base) or tonumber(cur) or 0
+    local cand = (self.rot_tries or 0) == 0 and (base + 3) % 4 or (base + 1) % 4
+    self.rot_tries = (self.rot_tries or 0) + 1
+    setRotation(cand)
+    -- Android applies rotation asynchronously: re-check the shape shortly.
+    UIManager:unschedule(self.fix_fn)
+    UIManager:scheduleIn(1.5, self.fix_fn)
 end
 
 function DashView:update(force_full)
     if self.closed then return end
     pcall(self.enforceRotation, self)
-    pcall(function() logRotation(wantedRotation()) end)
+    pcall(logRotation)
     -- Rotation: if the screen size changed, adopt it (the new fetch below is sized to it).
     if Screen:getWidth() ~= self.w or Screen:getHeight() ~= self.h then
         self:setDims()
@@ -690,6 +695,9 @@ function DashView:onCloseWidget()
     self.closed = true
     self:stopTimers()
     self:stopBlink()
+    for _, f in ipairs{ "recheck_fn", "recheck2_fn", "fix_fn" } do
+        if self[f] then pcall(function() UIManager:unschedule(self[f]) end) end
+    end
     if self.standby_prevented then
         self.standby_prevented = false
         UIManager:allowStandby()
