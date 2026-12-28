@@ -185,6 +185,8 @@ Every section is optional; an empty file is valid. Unknown keys are rejected so 
 | | `address` | IP or hostname | |
 | | `gpu` | `none`, `local` (nvidia-smi here) or `agent` | `none` |
 | | `agent_port` | Port of `tokpaper agent` on that host | `9077` |
+| | `power_entity` | Home Assistant power sensor of the host's smart plug (`sensor.…`, W or kW): shows watts at the wall | none |
+| | `switch_entity` | Home Assistant switch of that plug (`switch.…`): shows whether it is on | none |
 | `[[engines]]` | `name` | Unique name | required |
 | | `kind` | `vllm`, `llamacpp`, `ollama`, `seppia` or `openai` | required |
 | | `url` | Base URL, `http://` or `https://` | required |
@@ -200,6 +202,8 @@ Every section is optional; an empty file is valid. Unknown keys are rejected so 
 | | `control` | Allow tap-to-toggle of lights, plugs, switches | `false` |
 | | `protect` | Entity ids that ask for confirmation first | `[]` |
 | | `readonly` | Entity ids that are display-only | `[]` |
+| | `hide` | Entity ids to leave off the Home screen and its totals (e.g. a plug's LED toggle) | `[]` |
+| | `live_view` | Allow live camera video on `/live` (see below) | `false` |
 | `[[services]]` | `name` | Unique name | required |
 | | `group` | Grouping label | `other` |
 | | `check` | `tcp` (needs `host` + `port`) or `http` (needs `url`) | required |
@@ -209,14 +213,19 @@ Engine kinds read: `vllm` and `llamacpp` use `<url>/metrics` (start `llama-serve
 `<url>/api/ps`, `seppia` uses its stats endpoint, `openai` uses `<url>/v1/models` (model name only, no throughput).
 An HTTP service counts as up for any status below 500.
 
+Engine cards show live tok/s plus **TTFT** (time to first token) and separate **prefill** and **decode** tok/s, so you can see
+whether a slow turn was spent reading the prompt or generating. vLLM reports all three (from its per-request histograms,
+over the requests that finished since the last refresh); llama.cpp reports prefill and decode; Seppia reports its last
+request.
+
 For a GPU on another machine, run `tokpaper agent` there (read-only, one endpoint, port 9077) and set `gpu = "agent"`.
 
 The default config path is `~/.config/tokpaper/tokpaper.toml`.
 
 ## Screens
 
-`overview` (the glance page), `clock` (a big calm bedside clock), `gpus`, `engines`, `proxmox`, `services`, `home` and
-`weather`. A screen is offered only when it has something to show. Choose and order them with `server.screens` or on the
+`overview` (the glance page), `clock` (a big calm bedside clock), `gpus`, `engines`, `proxmox`, `services`, `home`,
+`security`, `frontdoor` and `weather`. A screen is offered only when it has something to show. Choose and order them with `server.screens` or on the
 setup page. Layouts adapt to landscape and portrait.
 
 ## Proxmox read-only token
@@ -258,6 +267,37 @@ readonly = ["switch.freezer_plug"]   # display only: never switchable from the e
 
 TokPaper is read-only by default. With `control = true` only on/off for lights, plugs and switches is possible; locks, doors,
 covers, climate and fans can never be controlled. Guarded rows show a small lock glyph. Works with any brand Home Assistant supports.
+
+**Security and Front door.** When Home Assistant has an alarm panel, door and motion sensors, cameras or a doorbell, two more
+screens appear. *Security* shows the alarm state, open doors, recent motion, safety sensors and camera stills. It is
+display-only: TokPaper never arms, disarms or controls anything there. *Front door* shows the latest visitor picture from
+the doorbell's event clips plus recent rings, people and motion. Camera pictures are kept in memory only, never on disk.
+
+**Live video (opt-in).** With `live_view = true`, tapping the middle of the Front door screen (Android KOReader, or the
+browser viewer) opens `/live`, a WebRTC view of the camera. The server passes the connection through Home Assistant, so
+the token never reaches the browser. Each session is capped at 5 minutes. Leave it off if you don't need it.
+
+**Smart plugs on rig cards.** Link a host to its smart plug and the Overview and GPUs screens show the watts it draws at
+the wall:
+
+```toml
+[[hosts]]
+name = "gpu-box"
+address = "192.0.2.10"
+gpu = "agent"
+power_entity = "sensor.gpu_box_plug_current_consumption"
+switch_entity = "switch.gpu_box_plug"
+
+[homeassistant]
+# ...
+protect = ["switch.gpu_box_plug"]                       # a rig's plug is a hard power cut: ask first
+hide = ["switch.gpu_box_plug_led", "switch.gpu_box_plug_auto_update_enabled"]
+```
+
+## TV wall
+
+Open `http://<your-server>:8098/wall` on a TV or big monitor for several screens at once in a grid. Options:
+`?s=overview,engines,gpus` picks the screens and `?theme=dark|paper|paper-color` the theme.
 
 ## Security notes
 

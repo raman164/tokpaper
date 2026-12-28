@@ -25,6 +25,8 @@ name = "gpu-box"
 address = "192.0.2.10"   # or a hostname such as gpu-box.local
 gpu = "agent"
 agent_port = 9077        # default 9077
+# power_entity = "sensor.gpu_box_plug_current_consumption"   # smart plug via Home Assistant: watts at the wall
+# switch_entity = "switch.gpu_box_plug"
 
 [[hosts]]
 name = "nas"
