@@ -44,6 +44,13 @@ def _plan(e, compact):
         cells.append(("RUNNING", fmt_num(e.get("running"))))
     if num(e.get("waiting")) is not None:
         cells.append(("WAITING", fmt_num(e.get("waiting"))))
+    ttft = num(e.get("ttft_ms"))
+    if ttft is not None:
+        cells.append(("TTFT", "%s ms" % fmt_num(ttft, 0) if ttft < 1000 else "%s s" % fmt_num(ttft / 1000.0, 1)))
+    for key, lab in (("prefill_tok_s", "PREFILL tok/s"), ("decode_tok_s", "DECODE tok/s")):
+        v = num(e.get(key))
+        if v is not None:
+            cells.append((lab, fmt_num(v, 1 if v < 100 else 0)))
     if num(e.get("prompt_tokens_total")) is not None:
         cells.append(("PROMPT", _big(e.get("prompt_tokens_total"))))
     if num(e.get("gen_tokens_total")) is not None:

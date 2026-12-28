@@ -111,12 +111,48 @@ def _():
     L = mod("sources.llm")
     e = L.vllm_engine("main", fx("vllm_metrics.txt"))
     keys = {"name", "kind", "up", "error", "model", "running", "waiting", "kv_pct", "prefix_hit_pct", "prompt_tokens_total",
-            "gen_tokens_total", "tok_s", "avg_tok_s", "models"}
+            "gen_tokens_total", "tok_s", "avg_tok_s", "models", "ttft_ms", "prefill_tok_s", "decode_tok_s", "timing_totals"}
     assert set(e) == keys, set(e) ^ keys
     assert e["kind"] == "vllm" and e["up"] is True and e["error"] is None and e["model"] == "qwen4-35b-a3b"
     assert e["running"] == 0 and e["waiting"] == 0 and e["kv_pct"] == 0.0 and e["prefix_hit_pct"] == 91.5, e
     assert e["prompt_tokens_total"] == 14539446 and e["gen_tokens_total"] == 228869 and e["tok_s"] is None and e["models"] == []
     assert isinstance(e["running"], int) and isinstance(e["gen_tokens_total"], int)
+
+
+@check("parsers", "llm: TTFT + prefill/decode tok/s (vLLM window/idle carry/reset, llama.cpp, seppia last_request)")
+def _():
+    L = mod("sources.llm")
+    def vm(ttft_s, n, pre_s, ptok, dec_s, gtok):
+        return ("vllm:time_to_first_token_seconds_sum %s\nvllm:time_to_first_token_seconds_count %s\n"
+                "vllm:request_prefill_time_seconds_sum %s\nvllm:request_prompt_tokens_sum %s\n"
+                "vllm:request_decode_time_seconds_sum %s\nvllm:request_decode_time_seconds_count %s\n"
+                "vllm:request_generation_tokens_sum %s\nvllm:generation_tokens_total %s\n") % (ttft_s, n, pre_s, ptok, dec_s, n, gtok, gtok)
+    a = L.vllm_engine("j", vm(4.0, 10, 2.0, 2000, 100.0, 30000))            # first snapshot -> since-start averages
+    assert a["ttft_ms"] == 400 and a["prefill_tok_s"] == 1000.0 and a["decode_tok_s"] == 300.0, a
+    b = L.vllm_engine("j", vm(4.5, 11, 2.5, 6000, 110.0, 32000), a, 10.0)  # one new request -> that request only
+    assert b["ttft_ms"] == 500 and b["prefill_tok_s"] == 8000.0 and b["decode_tok_s"] == 200.0, b
+    c = L.vllm_engine("j", vm(4.5, 11, 2.5, 6000, 110.0, 32000), b, 10.0)  # idle -> keep last turn
+    assert (c["ttft_ms"], c["prefill_tok_s"], c["decode_tok_s"]) == (500, 8000.0, 200.0), c
+    d = L.vllm_engine("j", vm(0.2, 1, 0.1, 100, 1.0, 50), c, 10.0)         # restart (counters dropped) -> since-start
+    assert d["ttft_ms"] == 200 and d["prefill_tok_s"] == 1000.0 and d["decode_tok_s"] == 50.0, d
+    z = L.vllm_engine("j", "vllm:generation_tokens_total 5\n")
+    assert z["ttft_ms"] is None and z["prefill_tok_s"] is None and z["decode_tok_s"] is None and z["timing_totals"] is None
+    assert L.vllm_engine("j", vm(0, 0, 0, 0, 0, 0))["ttft_ms"] is None
+    l = L.llamacpp_engine("l", "llamacpp:prompt_tokens_seconds 812.5\nllamacpp:predicted_tokens_seconds 61.25\n")
+    assert l["prefill_tok_s"] == 812.5 and l["decode_tok_s"] in (61.2, 61.3), l
+    assert l["ttft_ms"] is None
+    st = {"model": "m", "queue": {"running": 0, "waiting": 0}, "live": {"decode_tok_s": 0.0},
+          "last_request": {"ttft_s": 0.234, "prefill_tok_s": 1500.04, "decode_tok_s": 110.26}}
+    s8 = L.seppia_engine("n", st)
+    assert s8["ttft_ms"] == 234 and s8["prefill_tok_s"] == 1500.0 and s8["decode_tok_s"] == 110.3, s8
+    s0 = L.seppia_engine("n", dict(st, last_request={"ttft_s": 0.0, "prefill_tok_s": 0.0, "decode_tok_s": 0.0}))
+    assert s0["ttft_ms"] is None and s0["prefill_tok_s"] is None and s0["decode_tok_s"] is None
+    E = mod("render.screens.engines")
+    _m, cells, _ = E._plan(b, False)
+    labs = dict(cells)
+    assert labs["TTFT"] == "500 ms" and "PREFILL tok/s" in labs and "DECODE tok/s" in labs, cells
+    assert dict(E._plan(dict(b, ttft_ms=1500), False)[1])["TTFT"] == "1.5 s"
+    assert "TTFT" not in dict(E._plan(z, False)[1])
 
 
 @check("parsers", "llm: tok_s from previous totals; reset/zero dt -> None; garbage -> Nones")

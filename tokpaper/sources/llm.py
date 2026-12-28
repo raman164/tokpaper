@@ -8,7 +8,7 @@ __all__ = ["vllm_engine", "llamacpp_engine", "ollama_engine", "seppia_engine", "
 _ENGINE_KEYS = {
     "name", "kind", "up", "error", "model", "running", "waiting", "kv_pct",
     "prefix_hit_pct", "prompt_tokens_total", "gen_tokens_total", "tok_s",
-    "avg_tok_s", "models",
+    "avg_tok_s", "models", "ttft_ms", "prefill_tok_s", "decode_tok_s", "timing_totals",
 }
 
 
@@ -18,6 +18,8 @@ def _base(name, kind):
         "running": None, "waiting": None, "kv_pct": None, "prefix_hit_pct": None,
         "prompt_tokens_total": None, "gen_tokens_total": None, "tok_s": None,
         "avg_tok_s": None, "models": [],
+        # recent request timing: time to first token, prompt (prefill) and generation (decode) speed
+        "ttft_ms": None, "prefill_tok_s": None, "decode_tok_s": None, "timing_totals": None,
     }
 
 
@@ -84,7 +86,58 @@ def vllm_engine(name, metrics_text, prev=None, dt=None):
     e["prompt_tokens_total"] = _int_total(parsed, "vllm:prompt_tokens_total")
     e["gen_tokens_total"] = _int_total(parsed, "vllm:generation_tokens_total")
     e["tok_s"] = _tok_s(e["gen_tokens_total"], prev, dt)
+    try:
+        _vllm_timing(e, parsed, prev)
+    except Exception:  # noqa: BLE001 - timing is optional
+        pass
     return e
+
+
+_VLLM_TIMING = {
+    "ttft_s": "vllm:time_to_first_token_seconds_sum", "ttft_n": "vllm:time_to_first_token_seconds_count",
+    "prefill_s": "vllm:request_prefill_time_seconds_sum", "prompt_tok": "vllm:request_prompt_tokens_sum",
+    "decode_s": "vllm:request_decode_time_seconds_sum", "gen_tok": "vllm:request_generation_tokens_sum",
+    "done_n": "vllm:request_decode_time_seconds_count",
+}
+
+
+def _rate(tokens, seconds):
+    if tokens is None or seconds is None or seconds <= 0 or tokens < 0:
+        return None
+    return _round1(float(tokens) / float(seconds))
+
+
+def _vllm_timing(e, parsed, prev):
+    """TTFT / prefill / decode from vLLM's per-request histograms.
+
+    Uses only the requests that finished since the previous snapshot; when none did, keeps the previous
+    values (so an idle engine still shows its last turn); on the first snapshot or a counter reset it
+    falls back to the averages since the engine started."""
+    tot = {k: prom.metric_sum(parsed, m) for k, m in _VLLM_TIMING.items()}
+    if tot["ttft_n"] is None and tot["done_n"] is None:
+        return
+    e["timing_totals"] = tot
+    ptot = prev.get("timing_totals") if isinstance(prev, dict) else None
+    d = None
+    if isinstance(ptot, dict):
+        d = {k: (tot[k] - ptot[k]) if isinstance(tot[k], (int, float)) and isinstance(ptot.get(k), (int, float)) else None
+             for k in tot}
+        if any(v is not None and v < 0 for v in d.values()):
+            d = None  # engine restarted: counters went backwards
+    if d is not None and not (d["ttft_n"] or d["done_n"]):
+        for k in ("ttft_ms", "prefill_tok_s", "decode_tok_s"):
+            e[k] = prev.get(k)
+        return
+    src = d if d is not None else tot
+    if src["ttft_n"] and src["ttft_s"] is not None:
+        e["ttft_ms"] = round(src["ttft_s"] / src["ttft_n"] * 1000.0)
+    elif d is not None:
+        e["ttft_ms"] = prev.get("ttft_ms")
+    if src["done_n"]:
+        e["prefill_tok_s"] = _rate(src["prompt_tok"], src["prefill_s"])
+        e["decode_tok_s"] = _rate(src["gen_tok"], src["decode_s"])
+    elif d is not None:
+        e["prefill_tok_s"], e["decode_tok_s"] = prev.get("prefill_tok_s"), prev.get("decode_tok_s")
 
 
 def llamacpp_engine(name, metrics_text, prev=None, dt=None):
@@ -101,6 +154,11 @@ def llamacpp_engine(name, metrics_text, prev=None, dt=None):
     avg = prom.metric_sum(parsed, "llamacpp:predicted_tokens_seconds")
     if avg is not None:
         e["avg_tok_s"] = _round1(avg)
+        if avg > 0:
+            e["decode_tok_s"] = _round1(avg)
+    pre = prom.metric_sum(parsed, "llamacpp:prompt_tokens_seconds")
+    if pre is not None and pre > 0:
+        e["prefill_tok_s"] = _round1(pre)
     e["tok_s"] = _tok_s(e["gen_tokens_total"], prev, dt)
     return e
 
@@ -159,6 +217,14 @@ def _seppia_v086(e, st):
     v = lr.get("decode_tok_s") if isinstance(lr, dict) else None
     if _num(v):
         e["avg_tok_s"] = _round1(float(v))
+    if isinstance(lr, dict):
+        ttft, pre, dec = lr.get("ttft_s"), lr.get("prefill_tok_s"), lr.get("decode_tok_s")
+        if _num(ttft) and ttft > 0:
+            e["ttft_ms"] = round(float(ttft) * 1000.0)
+        if _num(pre) and pre > 0:
+            e["prefill_tok_s"] = _round1(float(pre))
+        if _num(dec) and dec > 0:
+            e["decode_tok_s"] = _round1(float(dec))
     return e
 
 
