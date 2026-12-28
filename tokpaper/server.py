@@ -26,6 +26,9 @@ MASK = "********"
 MAX_BODY = 256 * 1024
 _SETUP_HTML = Path(__file__).resolve().parent / "web" / "setup.html"
 _VIEW_HTML = Path(__file__).resolve().parent / "web" / "view.html"
+_WALL_HTML = Path(__file__).resolve().parent / "web" / "wall.html"
+_LIVE_HTML = Path(__file__).resolve().parent / "web" / "live.html"
+LIVE_MAX_S = 300  # one live view lasts at most 5 minutes (battery doorbells)
 _VIEW_MANIFEST = {
     "name": "TokPaper", "short_name": "TokPaper", "start_url": "/view", "display": "standalone",
     "background_color": "#000000", "theme_color": "#000000",
@@ -112,7 +115,9 @@ class State:
         self.config = cfg
         if self.snapshot_fn is None:
             from .hub import Hub
-            self.hub = Hub(cfg)
+            from .camcache import CACHE
+            from .doorcache import CACHE as DOORS
+            self.hub = Hub(cfg, cams=CACHE, doors=DOORS)
         self.refresh_s = cfg["server"]["refresh_s"]
         self.refresh()
 
@@ -184,6 +189,47 @@ class _Handler(http.server.BaseHTTPRequestHandler):
                 self._send(404, b"view page not installed")
                 return
             self._send(200, html, "text/html; charset=utf-8")
+            return
+
+        if path == "/wall":
+            try:
+                html = _WALL_HTML.read_bytes()
+            except OSError:
+                self._send(404, b"wall page not installed")
+                return
+            self._send(200, html, "text/html; charset=utf-8")
+            return
+
+        if path == "/live":
+            try:
+                html = _LIVE_HTML.read_bytes()
+            except OSError:
+                self._send(404, b"live page not installed")
+                return
+            self._send(200, html, "text/html; charset=utf-8")
+            return
+
+        if path == "/api/live/cameras.json":
+            ha = self._live_ha()
+            if ha is None:
+                self._json(200, {"enabled": False, "cameras": []})
+                return
+            from .live import LIVE
+            cams = LIVE.cameras(ha, self.server.state.snapshot.get("security"))
+            self._json(200, {"enabled": True, "cameras": cams, "max_s": LIVE_MAX_S})
+            return
+
+        if path == "/api/live/ice.json":
+            ha = self._live_ha()
+            eid = (qs.get("entity_id") or [""])[0]
+            if ha is None or not eid.startswith("camera."):
+                self._json(403, {"error": "live view is off"})
+                return
+            from .live import LIVE
+            try:
+                self._json(200, LIVE.client_config(ha, eid))
+            except Exception:  # noqa: BLE001
+                self._json(200, {"iceServers": [], "dataChannel": None})
             return
 
         if path == "/view/icon.png":
@@ -272,6 +318,9 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         if path == "/api/home/toggle":
             self._do_toggle()
             return
+        if path.startswith("/api/live/"):
+            self._do_live(path)
+            return
         if path not in ("/api/setup/scan", "/api/setup/save"):
             self._send(404, b"not found")
             return
@@ -323,6 +372,74 @@ class _Handler(http.server.BaseHTTPRequestHandler):
                 self._do_save(body)
         except Exception as exc:
             self._json(500, {"error": f"internal error: {type(exc).__name__}"})
+
+    def _live_ha(self):
+        """Home Assistant config when live video is switched on (homeassistant.live_view = true), else None."""
+        cfg = self.server.state.config
+        if cfg is None and self.server.state.hub is not None:
+            cfg = getattr(self.server.state.hub, "config", None)
+        ha = (cfg or {}).get("homeassistant")
+        return ha if ha and ha.get("live_view") is True else None
+
+    def _do_live(self, path):
+        """POST /api/live/{offer,keepalive,close}. Offer needs JSON + X-TokPaper (no cross-site starts)."""
+        from .live import LIVE, LiveError
+        ha = self._live_ha()
+        if ha is None:
+            self._json(403, {"error": "live view is off"})
+            return
+        if path not in ("/api/live/offer", "/api/live/keepalive", "/api/live/close"):
+            self._send(404, b"not found")
+            return
+        ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+        if path != "/api/live/close" and (ctype != "application/json" or self.headers.get("X-TokPaper") != "1"):
+            self._json(403, {"error": "missing X-TokPaper header or JSON body"})
+            return
+        try:
+            n = int(self.headers.get("Content-Length", ""))
+        except ValueError:
+            self._json(400, {"error": "content-length required"})
+            return
+        if n < 0 or n > 64 * 1024:
+            self.close_connection = True
+            self._json(413, {"error": "body too large"})
+            return
+        try:
+            body = json.loads(self.rfile.read(n).decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            self._json(400, {"error": "invalid JSON"})
+            return
+        if not isinstance(body, dict):
+            self._json(400, {"error": "body must be a JSON object"})
+            return
+        if path == "/api/live/close":
+            LIVE.close(str(body.get("session") or ""))
+            self._json(200, {"ok": True})
+            return
+        if path == "/api/live/keepalive":
+            left = LIVE.keepalive(str(body.get("session") or ""))
+            self._json(200 if left is not None else 410, {"ok": left is not None, "left_s": left})
+            return
+        eid, sdp = body.get("entity_id"), body.get("sdp")
+        if not isinstance(eid, str) or not isinstance(sdp, str) or not sdp.startswith("v=0"):
+            self._json(400, {"error": "entity_id and sdp required"})
+            return
+        allowed = {c["entity_id"] for c in LIVE.cameras(ha, self.server.state.snapshot.get("security"))}
+        if eid not in allowed:
+            self._json(403, {"error": "not a live camera"})
+            return
+        try:
+            res = LIVE.offer(ha, eid, sdp, LIVE_MAX_S)
+        except LiveError as exc:
+            self._json(exc.code, {"error": str(exc)})
+            return
+        except Exception as exc:  # noqa: BLE001 - token never in the message
+            msg = (str(exc) or type(exc).__name__)[:160]
+            if ha.get("token"):
+                msg = msg.replace(ha["token"], "***")
+            self._json(502, {"error": "Home Assistant: " + msg})
+            return
+        self._json(200, res)
 
     def _do_toggle(self):
         srv = self.server

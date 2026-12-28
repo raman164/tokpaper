@@ -8,7 +8,7 @@ Flow: Tools > TokPaper > Start dashboard
   2. GET <server>/screen/<name>.png?w=&h=...  -> PNG sized to this device's screen
   3. show it with an ImageWidget, re-fetch periodically.
 
-Controls: tap right third = next screen, left third = previous, middle = close;
+Controls: tap right third = next screen, left third = previous, middle = close (Front door: live video in the browser, Android);
 swipe left/right = next/previous; Back key closes.
 
 Everything that can fail (network, decoding, drawing) runs under pcall so the plugin
@@ -643,8 +643,22 @@ function DashView:onTap(_arg, ges)
         self:goto_(self.idx - 1)
     elseif x > self.w * 2 / 3 then
         self:goto_(self.idx + 1)
+    elseif self.screens[self.idx] == "frontdoor" and self:openLive() then
+        return true
     else
         self:onClose()
+    end
+    return true
+end
+
+-- Front door, middle tap: open live video (<server>/live) in the system browser where the device has one
+-- (Android). The dashboard stays open underneath, so the device's Back button returns here.
+function DashView:openLive()
+    local ok, can = pcall(function() return Device.canOpenLink and Device:canOpenLink() end)
+    if not ok or not can then return false end
+    local opened = pcall(function() Device:openLink(getUrl() .. "/live?back=close") end)
+    if not opened then
+        UIManager:show(Notification:new{ text = _("Could not open the browser") })
     end
     return true
 end

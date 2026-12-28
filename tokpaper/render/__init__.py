@@ -10,7 +10,7 @@ from datetime import datetime
 from .kit import Canvas, as_dict, as_list
 from .theme import THEMES, get_theme
 
-SCREENS = ("overview", "clock", "gpus", "engines", "proxmox", "services", "home", "weather")
+SCREENS = ("overview", "clock", "gpus", "engines", "proxmox", "services", "home", "security", "frontdoor", "weather")
 
 
 def available_screens(snapshot):
@@ -28,6 +28,10 @@ def available_screens(snapshot):
         out.append("services")
     if s.get("home") is not None or "homeassistant" in errs:
         out.append("home")
+    if s.get("security") is not None:
+        out.append("security")
+    if s.get("frontdoor") is not None:
+        out.append("frontdoor")
     if s.get("weather") is not None or "weather" in errs:
         out.append("weather")
     return out

@@ -192,7 +192,7 @@ def _():
     env = {"HA_TOK": "eyJsecret.token.value"}
     c = C.load_config(text='[homeassistant]\nurl = "http://192.0.2.40:8123/"\ntoken = "env:HA_TOK"\nentities = ["light.a", "sensor.b"]\n', environ=env)
     assert c["homeassistant"] == {"url": "http://192.0.2.40:8123", "token": "eyJsecret.token.value", "token_ref": "env:HA_TOK",
-                                  "verify_tls": True, "entities": ["light.a", "sensor.b"], "control": False, "protect": [], "readonly": []}, c["homeassistant"]
+                                  "verify_tls": True, "entities": ["light.a", "sensor.b"], "control": False, "protect": [], "readonly": [], "live_view": False}, c["homeassistant"]
     txt = C.config_to_toml(c); assert "eyJsecret" not in txt and C.load_config(text=txt, environ=env) == c
     assert C.load_config(text="")["homeassistant"] is None
     for bad, key in (('[homeassistant]\nurl = "ftp://x"\ntoken = "a"\n', "homeassistant.url"), ('[homeassistant]\nurl = "http://x"\n', "homeassistant.token"),
@@ -805,7 +805,7 @@ def _hub(fail=(), clock=None):
 def _():
     hub, calls, _s = _hub()
     s = hub.snapshot()
-    assert set(s) == {"ts", "hosts", "engines", "proxmox", "services", "weather", "errors", "home"} and s["ts"] == 1000 and s["errors"] == {}
+    assert set(s) == {"ts", "hosts", "engines", "proxmox", "services", "weather", "errors", "home", "security", "frontdoor"} and s["ts"] == 1000 and s["errors"] == {}
     h = {x["name"]: x for x in s["hosts"]}
     assert h["gpu-box"]["online"] is True and h["gpu-box"]["gpus"] == [{"name": "RTX 3090"}] and h["gpu-box"]["stats"]["uptime_s"] == 5
     assert h["nas"] == {"name": "nas", "online": True, "gpus": [], "stats": None}
@@ -924,7 +924,7 @@ def judge_snap(big=False):
                           "target": "192.0.2.%d:22" % i, "up": i % 7 != 3, "latency_ms": 1.5 + i,
                           "error": None if i % 7 != 3 else "timed out"} for i in range(nsvc)],
             "weather": W.parse_open_meteo(json.loads(fx("open_meteo.json"))), "errors": {"host:nas": "timed out"},
-            "home": _judge_home(big)}
+            "home": _judge_home(big), "security": mod("demo").demo_snapshot()["security"], "frontdoor": mod("demo").demo_snapshot()["frontdoor"]}
 
 
 def _judge_home(big=False):
@@ -1004,7 +1004,7 @@ def _():
 @check("kit", "render API: SCREENS, available_screens, errors, to_png")
 def _():
     R = mod("render")
-    assert tuple(R.SCREENS) == ("overview", "clock", "gpus", "engines", "proxmox", "services", "home", "weather")
+    assert tuple(R.SCREENS) == ("overview", "clock", "gpus", "engines", "proxmox", "services", "home", "security", "frontdoor", "weather")
     assert R.available_screens(judge_snap()) == list(R.SCREENS)
     assert R.available_screens({}) == ["overview", "clock"]
     assert R.available_screens({"hosts": [], "engines": [], "proxmox": None, "services": [], "weather": None,
@@ -1175,7 +1175,7 @@ def _():
 def _():
     D = mod("demo")
     s = D.demo_snapshot(1767000000)
-    assert set(s) == {"ts", "hosts", "engines", "proxmox", "services", "weather", "errors", "home"} and s["ts"] == 1767000000
+    assert set(s) == {"ts", "hosts", "engines", "proxmox", "services", "weather", "errors", "home", "security", "frontdoor"} and s["ts"] == 1767000000
     assert s == D.demo_snapshot(1767000000)
     assert sum(1 for h in s["hosts"] if h["gpus"]) >= 2 and any(not h["gpus"] for h in s["hosts"])
     kinds = {e["kind"] for e in s["engines"]}

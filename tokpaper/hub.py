@@ -66,7 +66,7 @@ class Hub:
     """Collects one snapshot per call to `snapshot()`; all I/O is injectable for tests."""
 
     def __init__(self, config, *, fetch_text=None, fetch_json=None, clock=time.time, local_gpus=None,
-                 tcp=None, http=None, proxmox_fetch=None, ha_fetch=None, ha_call=None):
+                 tcp=None, http=None, proxmox_fetch=None, ha_fetch=None, ha_call=None, cams=None, doors=None):
         self.config = config
         self.fetch_text = fetch_text or _urlopen_text
         self.fetch_json = fetch_json or _urlopen_json
@@ -77,6 +77,9 @@ class Hub:
         self.proxmox_fetch = proxmox_fetch
         self.ha_fetch = ha_fetch or _ha_fetch
         self.ha_call = ha_call or _ha_call
+        self.cams = cams
+        self.doors = doors
+        self._frontdoor = None
         self._prev_engines: dict = {}
         self._prev_ts: float | None = None
         self._weather = None
@@ -172,6 +175,22 @@ class Hub:
         try:
             states, areas = self.ha_fetch(ha["url"], ha["token"], ha.get("verify_tls", True))
             home = homeassistant.ha_summary(states, homeassistant.parse_areas(areas), ha.get("entities"))
+            self._security = homeassistant.security_summary(states)
+            if self._security is not None and self.cams is not None:
+                cams = self._security["cameras"]
+                self.cams.request([dict(c, active=bool(c.get("active"))) for c in cams if not c.get("no_still")],
+                                  ha["url"], ha["token"],
+                                  ha.get("verify_tls", True))
+                for c in cams:
+                    got = self.cams.get(c.get("entity_id")) if c.get("entity_id") else None
+                    c["image_ts"] = got[1] if got else None
+            self._frontdoor = self._front_door(ha)
+            if self._security is not None and not ha.get("entities"):
+                # room-less doors/motion live on the security screen; keep the home screen for devices
+                kept = [i for i in home["items"] if i.get("area") or i.get("kind") not in ("door", "motion")]
+                if len(kept) != len(home["items"]):
+                    home = dict(home, items=kept, totals=homeassistant._totals(kept),
+                                areas=sorted({i["area"] for i in kept if i["area"]}))
             readonly, protect = set(ha.get("readonly") or ()), set(ha.get("protect") or ())
             for item in home["items"]:
                 item["guard"] = "readonly" if item["entity_id"] in readonly else "confirm" if item["entity_id"] in protect else None
@@ -182,7 +201,31 @@ class Hub:
                 if secret:
                     msg = msg.replace(secret, "***")
             errors["homeassistant"] = msg
+            self._security = None
+            self._frontdoor = None
             return None
+
+    def _front_door(self, ha):
+        """The first doorbell, merged with its recent event clips (rings / people / motion)."""
+        sec = self._security
+        bells = (sec or {}).get("doorbells") or []
+        if not bells:
+            return None
+        b = bells[0]
+        name = b.get("name")
+        events, photo = [], None
+        if self.doors is not None:
+            latest = max([t for t in (b.get("last_ts"), b.get("last_event_ts")) if t] or [0]) or None
+            self.doors.request(ha["url"], ha["token"], ha.get("verify_tls", True), latest)
+            events = [{"ts": e.get("ts"), "kinds": list(e.get("kinds") or [])} for e in self.doors.events(name)]
+            photo = self.doors.image(name)
+        rings = [e["ts"] for e in events if e.get("ts") and "ring" in e["kinds"]]
+        return {"name": name, "available": b.get("available", True),
+                "last_ring_ts": max([t for t in [b.get("last_ts")] + rings if t] or [0]) or None,
+                "last_event": b.get("last_event"), "last_event_ts": b.get("last_event_ts"),
+                "events": events,
+                "photo_ts": photo[1] if photo else None, "photo_kinds": list(photo[2]) if photo else [],
+                "live": bool(ha.get("live_view"))}
 
     def ha_service(self, domain: str, service: str, entity_id: str):
         """Call a Home Assistant service on one entity; raises RuntimeError (token scrubbed) on failure."""
@@ -207,13 +250,15 @@ class Hub:
         except Exception:  # noqa: BLE001
             now = time.time()
         snap = {"ts": int(now), "hosts": [], "engines": [], "proxmox": None, "services": [], "weather": None, "home": None,
-                "errors": errors}
+                "security": None, "frontdoor": None, "errors": errors}
         for key, fn in (("hosts", lambda: [self._host(h, errors) for h in self.config.get("hosts", [])]),
                         ("engines", lambda: [self._engine(e, now, errors) for e in self.config.get("engines", [])]),
                         ("proxmox", lambda: self._proxmox(errors)),
                         ("services", lambda: self._services(errors)),
                         ("weather", lambda: self._weather_part(now, errors)),
-                        ("home", lambda: self._home(errors))):
+                        ("home", lambda: self._home(errors)),
+                        ("security", lambda: getattr(self, "_security", None) if self.config.get("homeassistant") else None),
+                        ("frontdoor", lambda: self._frontdoor if self.config.get("homeassistant") else None)):
             try:
                 snap[key] = fn()
             except Exception as exc:  # noqa: BLE001

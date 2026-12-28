@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import copy
 
-from .sources.homeassistant import ha_summary
+from .sources.homeassistant import ha_summary, security_summary
 
 _DEMO: dict = {}
 
@@ -46,6 +46,41 @@ def _home() -> dict:
         _ent("sensor.outdoor_temp", "-3.5", "Outdoor temperature", None, unit_of_measurement="°C", device_class="temperature"),
     ]
     return ha_summary([r[0] for r in rows], {k: v for k, v in (r[1] for r in rows)})
+
+
+_T0 = 1767000000
+
+
+def _security() -> dict:
+    """Demo security view (display-only), built through security_summary; times relative to _T0."""
+    from datetime import datetime, timezone
+
+    def iso(ago):
+        return datetime.fromtimestamp(_T0 - ago, timezone.utc).isoformat()
+
+    def b(eid, state, name, dc, ago):
+        return {"entity_id": eid, "state": state, "last_changed": iso(ago),
+                "attributes": {"friendly_name": name, "device_class": dc}}
+    states = [
+        {"entity_id": "alarm_control_panel.house", "state": "armed_home", "last_changed": iso(2 * 3600),
+         "attributes": {"friendly_name": "House"}},
+        b("binary_sensor.front_door", "off", "Front door", "door", 25 * 60),
+        b("binary_sensor.back_door", "off", "Back door", "door", 3 * 3600),
+        b("binary_sensor.garage_door", "on", "Garage door", "garage_door", 4 * 60),
+        b("binary_sensor.patio_window", "off", "Patio window", "window", 9 * 3600),
+        b("binary_sensor.hall_motion", "on", "Hall motion", "motion", 30),
+        b("binary_sensor.basement_motion", "off", "Basement motion", "motion", 50 * 60),
+        b("binary_sensor.kitchen_smoke", "off", "Kitchen smoke", "smoke", 6 * 86400),
+        b("binary_sensor.laundry_leak", "off", "Laundry leak", "moisture", 6 * 86400),
+        {"entity_id": "camera.driveway", "state": "idle", "attributes": {"friendly_name": "Driveway"}},
+        {"entity_id": "camera.backyard", "state": "idle", "attributes": {"friendly_name": "Backyard"}},
+        b("binary_sensor.driveway_person_detected", "off", "Driveway person detected", "motion", 12 * 60),
+        b("binary_sensor.driveway_vehicle_detected", "off", "Driveway vehicle detected", "motion", 70 * 60),
+        b("binary_sensor.backyard_animal_detected", "off", "Backyard animal detected", "motion", 3 * 3600),
+        {"entity_id": "event.front_doorbell", "state": iso(40 * 60),
+         "attributes": {"friendly_name": "Front doorbell", "device_class": "doorbell"}},
+    ]
+    return security_summary(states)
 
 
 def _build() -> dict:
@@ -176,8 +211,18 @@ def _build() -> dict:
         "services": services,
         "weather": weather,
         "home": home,
+        "security": _security(),
+        "frontdoor": _frontdoor(),
         "errors": {},
     }
+
+
+def _frontdoor() -> dict:
+    """Demo front door: a few rings / people / motion events (no picture: pictures are never in demo data)."""
+    ev = [(240, ["person"]), (300, ["ring", "person"]), (3900, ["motion"]), (8100, ["ring"]), (26000, ["person"])]
+    return {"name": "Front doorbell", "available": True, "last_ring_ts": _T0 - 300, "last_event": "person",
+            "last_event_ts": _T0 - 240, "events": [{"ts": _T0 - a, "kinds": k} for a, k in ev],
+            "photo_ts": None, "photo_kinds": [], "live": True}
 
 
 def demo_snapshot(ts: int = 1767000000) -> dict:
@@ -187,4 +232,22 @@ def demo_snapshot(ts: int = 1767000000) -> dict:
         _DEMO = _build()
     snap = copy.deepcopy(_DEMO)
     snap["ts"] = ts
+    sec = snap.get("security")
+    if isinstance(sec, dict):  # keep demo ages fixed whatever ts is
+        d = ts - _T0
+        for k in ("alarm", "doors", "motion", "safety"):
+            for r in sec.get(k, []):
+                if r.get("since") is not None:
+                    r["since"] += d
+        for c in sec.get("cameras", []) + sec.get("doorbells", []):
+            if c.get("last_ts") is not None:
+                c["last_ts"] += d
+    fd = snap.get("frontdoor")
+    if isinstance(fd, dict):
+        d = ts - _T0
+        for k in ("last_ring_ts", "last_event_ts"):
+            if fd.get(k) is not None:
+                fd[k] += d
+        for e in fd.get("events", []):
+            e["ts"] += d
     return snap

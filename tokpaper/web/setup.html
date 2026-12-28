@@ -79,7 +79,7 @@ details.card>.body{padding:0 14px 14px}
 <div id="toast" role="status"></div>
 <script>
 "use strict";
-var SCREENS = ["overview", "clock", "gpus", "engines", "proxmox", "services", "home", "weather"];
+var SCREENS = ["overview", "clock", "gpus", "engines", "proxmox", "services", "home", "security", "frontdoor", "weather"];
 var KINDS = ["vllm", "llamacpp", "ollama", "seppia", "openai"];
 var MASK = "********";
 var cfg = null, scanRes = null, errs = {}, toastT = null, openSec = {scan: true}, ed = new WeakSet(), more = new WeakSet();
@@ -325,7 +325,7 @@ function showResults(out) {
     ticked.forEach(function (b) {
       var it = b[1];
       if (it.t === "proxmox") { cfg.proxmox = { url: it.v, token_id: pid.value.trim(), token_secret: psec.value, verify_tls: false, node: null }; n++; }
-      else if (it.t === "ha") { cfg.homeassistant = { url: it.v, token: hid.value.trim(), verify_tls: false, entities: null, control: false, protect: [], readonly: [] }; n++; }
+      else if (it.t === "ha") { cfg.homeassistant = { url: it.v, token: hid.value.trim(), verify_tls: false, entities: null, control: false, protect: [], readonly: [], live_view: false }; n++; }
       else if (mergeItem(it)) n++;
     });
     render(); toast(n ? n + " added. Press Save when you are done." : "Nothing ticked.");
@@ -473,7 +473,7 @@ function haSec() {
   var on = h("input", { type: "checkbox" });
   on.checked = !!cfg.homeassistant;
   on.addEventListener("change", function () {
-    cfg.homeassistant = on.checked ? { url: "", token: "", verify_tls: true, entities: null, control: false, protect: [], readonly: [] } : null; openSec.home = true; render();
+    cfg.homeassistant = on.checked ? { url: "", token: "", verify_tls: true, entities: null, control: false, protect: [], readonly: [], live_view: false } : null; openSec.home = true; render();
   });
   kids.push(h("label", { "class": "chk" }, [on, h("span", { text: "Show my smart home" })]));
   var p = cfg.homeassistant;
@@ -499,6 +499,11 @@ function haSec() {
     ctl.addEventListener("change", function () { p.control = ctl.checked; render(); });
     kids.push(h("label", { "class": "chk" }, [ctl, h("span", { text: "Allow turning lights & plugs on/off from the e-reader" })]));
     kids.push(h("p", { "class": "hint", text: "Locks, doors and thermostats are never controllable." }));
+    var lv = h("input", { type: "checkbox" });
+    lv.checked = p.live_view === true;
+    lv.addEventListener("change", function () { p.live_view = lv.checked; });
+    kids.push(h("label", { "class": "chk" }, [lv, h("span", { text: "Live camera video at /live (WebRTC cameras such as a Google Nest doorbell)" })]));
+    kids.push(h("p", { "class": "hint", text: "Anyone who can open TokPaper on your network can then watch. Each view stops after 5 minutes." }));
     if (p.control === true) { loadHaItems(); kids.push(safetyBox(p)); }
     kids.push.apply(kids, more_(p, []));
     if (more.has(p)) kids.push(h("label", { "class": "chk" }, [tls, h("span", { text: "Verify the HTTPS certificate (untick for self-signed)" })]));

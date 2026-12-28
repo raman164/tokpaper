@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later
+     Copyright (C) 2026 TokPaper contributors -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>TokPaper live</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; color: #e8eaed; overflow: hidden;
+    font: 16px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+  video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+  #bar { position: fixed; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 10px max(12px, env(safe-area-inset-left));
+    background: linear-gradient(#000c, #0000); }
+  #name { font-weight: 700; font-size: 20px; margin-right: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #dot { width: 10px; height: 10px; border-radius: 50%; background: #666; flex: none; }
+  #dot.live { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+  #state { color: #aab; font-size: 15px; white-space: nowrap; }
+  button, select { font: inherit; font-size: 16px; color: #fff; background: #ffffff22; border: 1px solid #ffffff33;
+    border-radius: 10px; padding: 9px 14px; }
+  button:active { background: #ffffff44; }
+  #center { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 16px; text-align: center; padding: 24px; pointer-events: none; }
+  #center > * { pointer-events: auto; }
+  #big { font-size: 22px; font-weight: 600; max-width: 30em; }
+  #small { color: #aab; max-width: 34em; }
+  #again { font-size: 20px; padding: 14px 26px; background: #2563eb; border-color: #2563eb; }
+  .spin { width: 42px; height: 42px; border: 4px solid #ffffff33; border-top-color: #fff; border-radius: 50%;
+    animation: r 0.9s linear infinite; }
+  @keyframes r { to { transform: rotate(360deg); } }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<video id="v" autoplay muted playsinline></video>
+<div id="bar">
+  <span id="dot"></span><span id="name">Live</span>
+  <select id="pick" hidden aria-label="Camera"></select>
+  <span id="state"></span>
+  <button id="snd" hidden>Sound on</button>
+  <button id="back">Back</button>
+</div>
+<div id="center">
+  <div id="spin" class="spin"></div>
+  <div id="big">Connecting…</div>
+  <div id="small"></div>
+  <button id="again" hidden>Watch again</button>
+</div>
+<script>
+(function () {
+  "use strict";
+  var v = document.getElementById("v"), $ = function (id) { return document.getElementById(id); };
+  var q = new URLSearchParams(location.search);
+  var back = q.get("back");
+  var closeMode = back === "close";   // opened from an app (e.g. KOReader): leave via the device's Back button
+  if (!closeMode && (!back || back.charAt(0) !== "/" || back.charAt(1) === "/")) back = "/view";
+  var cams = [], cam = null, pc = null, sid = null, ka = null, tick = null, endsAt = 0, gen = 0;
+
+  function show(big, small, spin, again) {
+    $("center").hidden = !(big || small || spin || again);
+    $("big").textContent = big || ""; $("small").textContent = small || "";
+    $("spin").hidden = !spin; $("again").hidden = !again;
+  }
+  function live(on) { $("dot").className = on ? "live" : ""; }
+  function post(path, body) {
+    return fetch(path, { method: "POST", headers: { "Content-Type": "application/json", "X-TokPaper": "1" },
+      body: JSON.stringify(body), cache: "no-store" });
+  }
+  function stop(reason) {
+    gen++;
+    clearInterval(ka); clearInterval(tick); ka = tick = null;
+    if (sid) { try { navigator.sendBeacon("/api/live/close", JSON.stringify({ session: sid })); } catch (e) {} sid = null; }
+    if (pc) { try { pc.close(); } catch (e) {} pc = null; }
+    v.srcObject = null; live(false); $("snd").hidden = true; $("state").textContent = "";
+    if (reason) show(reason[0], reason[1], false, true);
+  }
+  function gather(p) {
+    return new Promise(function (res) {
+      if (p.iceGatheringState === "complete") return res();
+      var t = setTimeout(res, 2500);
+      p.addEventListener("icegatheringstatechange", function () {
+        if (p.iceGatheringState === "complete") { clearTimeout(t); res(); }
+      });
+    });
+  }
+  function fmt(s) { s = Math.max(0, s | 0); return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2); }
+
+  function start() {
+    if (!cam) return;
+    stop(null);
+    var my = gen;
+    $("name").textContent = cam.name;
+    show("Waking up " + cam.name + "…", "Battery doorbells take a few seconds", true, false);
+    fetch("/api/live/ice.json?entity_id=" + encodeURIComponent(cam.entity_id), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : { iceServers: [] }; })
+      .then(function (conf) {
+        if (my !== gen) return;
+        pc = new RTCPeerConnection({ iceServers: conf.iceServers || [] });
+        pc.addTransceiver("audio", { direction: "recvonly" });
+        pc.addTransceiver("video", { direction: "recvonly" });
+        if (conf.dataChannel) pc.createDataChannel(conf.dataChannel);
+        var ms = new MediaStream();
+        pc.ontrack = function (e) {
+          ms.addTrack(e.track); v.srcObject = ms;
+          if (e.track.kind === "audio") $("snd").hidden = false;
+        };
+        pc.onconnectionstatechange = function () {
+          if (!pc || my !== gen) return;
+          var st = pc.connectionState;
+          if (st === "failed") stop(["Live video lost", "The connection to the camera dropped."]);
+          else if (st === "disconnected") $("state").textContent = "reconnecting…";
+        };
+        return pc.createOffer().then(function (o) { return pc.setLocalDescription(o); })
+          .then(function () { return gather(pc); })
+          .then(function () {
+            if (my !== gen) return;
+            return post("/api/live/offer", { entity_id: cam.entity_id, sdp: pc.localDescription.sdp }).then(function (r) {
+              return r.json().then(function (j) { return { ok: r.ok, j: j }; });
+            }).then(function (x) {
+              if (my !== gen) { if (x.ok && x.j.session) navigator.sendBeacon("/api/live/close", JSON.stringify({ session: x.j.session })); return; }
+              if (!x.ok) throw new Error((x.j && x.j.error) || "refused");
+              sid = x.j.session; endsAt = Date.now() + (x.j.max_s || 300) * 1000;
+              return pc.setRemoteDescription({ type: "answer", sdp: x.j.answer }).then(function () {
+                (x.j.candidates || []).forEach(function (c) {
+                  try { pc.addIceCandidate(typeof c === "string" ? { candidate: c, sdpMLineIndex: 0 } : c).catch(function () {}); } catch (e) {}
+                });
+              });
+            });
+          });
+      })
+      .then(function () {
+        if (my !== gen || !sid) return;
+        var shown = false;
+        v.onplaying = function () { if (my === gen) { shown = true; show(null); live(true); } };
+        setTimeout(function () { if (my === gen && !shown) show("Waiting for video…", "Still connecting to the camera", true, false); }, 6000);
+        setTimeout(function () { if (my === gen && !shown) stop(["No video from the camera", "It may be asleep or have a weak Wi-Fi signal. Try again."]); }, 30000);
+        ka = setInterval(function () {
+          post("/api/live/keepalive", { session: sid }).then(function (r) {
+            if (r.status === 410 && my === gen) stop(["Live view ended", "Stopped after 5 minutes to save the doorbell battery."]);
+          }).catch(function () {});
+        }, 15000);
+        tick = setInterval(function () {
+          var left = (endsAt - Date.now()) / 1000;
+          $("state").textContent = shown ? "live · " + fmt(left) + " left" : "";
+          if (left <= 0) stop(["Live view ended", "Stopped after 5 minutes to save the doorbell battery."]);
+        }, 1000);
+      })
+      .catch(function (e) {
+        if (my !== gen) return;
+        stop(["Could not start live video", String((e && e.message) || e)]);
+      });
+  }
+
+  $("again").onclick = start;
+  $("back").onclick = function () {
+    stop(null);
+    if (!closeMode) { location.href = back; return; }
+    try { window.close(); } catch (e) {}
+    if (history.length > 1) { history.back(); return; }
+    setTimeout(function () { show("Live view stopped", "Press your device's Back button to return.", false, true); }, 300);
+  };
+  $("snd").onclick = function () { v.muted = !v.muted; $("snd").textContent = v.muted ? "Sound on" : "Sound off"; };
+  $("pick").onchange = function () {
+    cam = cams.filter(function (c) { return c.entity_id === $("pick").value; })[0] || cam; start();
+  };
+  window.addEventListener("pagehide", function () { stop(null); });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden && sid) stop(["Live view paused", "Tap to watch again."]);
+  });
+
+  show("Loading…", "", true, false);
+  if (!window.RTCPeerConnection) { show("This browser can't play live video", "Try Chrome or Firefox.", false, false); return; }
+  fetch("/api/live/cameras.json", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) {
+    if (!d.enabled) { show("Live video is off", "Turn on live_view in the [homeassistant] settings.", false, false); return; }
+    cams = d.cameras || [];
+    if (!cams.length) { show("No live cameras", "Home Assistant has no WebRTC camera (for example a Google Nest doorbell).", false, false); return; }
+    cam = cams.filter(function (c) { return c.entity_id === q.get("cam"); })[0] || cams[0];
+    if (cams.length > 1) {
+      var p = $("pick"); p.hidden = false;
+      cams.forEach(function (c) { var o = document.createElement("option"); o.value = c.entity_id; o.textContent = c.name; p.appendChild(o); });
+      p.value = cam.entity_id;
+    }
+    start();
+  }).catch(function () { show("TokPaper is unreachable", "", false, true); });
+})();
+</script>
+</body>
+</html>

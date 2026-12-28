@@ -101,6 +101,8 @@ def main(argv=None) -> int:
             import os
             from .config import load_config
             from .hub import Hub
+            from .camcache import CACHE
+            from .doorcache import CACHE as DOORS
             if os.path.exists(args.config):
                 cfg = _load(args.config)
                 if cfg is None:
@@ -108,7 +110,7 @@ def main(argv=None) -> int:
             else:
                 cfg = load_config(text="")
             config_path = args.config
-            state = State(config=cfg, hub=Hub(cfg), refresh_s=cfg["server"]["refresh_s"])
+            state = State(config=cfg, hub=Hub(cfg, cams=CACHE, doors=DOORS), refresh_s=cfg["server"]["refresh_s"])
             port = args.port or cfg["server"]["port"]
             if not args.no_setup:
                 setup_pin = cfg["server"].get("setup_pin")

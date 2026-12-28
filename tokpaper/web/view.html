@@ -242,6 +242,7 @@ body{position:fixed;inset:0;-webkit-user-select:none;user-select:none;-webkit-to
     var w = window.innerWidth;
     if (cx < w / 3) go(-1);
     else if (cx > w * 2 / 3) go(1);
+    else if (cur() === "frontdoor") location.href = "/live?back=" + encodeURIComponent("/view?screen=frontdoor");
     else ovEl.classList.add("on");
   }
 

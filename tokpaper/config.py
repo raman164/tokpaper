@@ -18,7 +18,7 @@ _HOST_KEYS = {"name", "address", "gpu", "agent_port"}
 _ENGINE_KEYS = {"name", "kind", "url"}
 _PROXMOX_KEYS = {"url", "token_id", "token_secret", "verify_tls", "node"}
 _SERVICE_KEYS = {"name", "group", "check", "host", "port", "url", "timeout_s"}
-_HA_KEYS = {"url", "token", "verify_tls", "entities", "control", "protect", "readonly"}
+_HA_KEYS = {"url", "token", "verify_tls", "entities", "control", "protect", "readonly", "live_view"}
 _TOP_KEYS = {"server", "weather", "hosts", "engines", "proxmox", "services", "homeassistant"}
 
 
@@ -256,7 +256,8 @@ def _homeassistant(raw: dict, env) -> dict | None:
     return {"url": url, "token": token, "token_ref": ref, "verify_tls": _bool("homeassistant", t, "verify_tls", True),
             "entities": [e.strip() for e in ents] if ents else None,
             "control": _bool("homeassistant", t, "control", False),
-            "protect": lists["protect"], "readonly": lists["readonly"]}
+            "protect": lists["protect"], "readonly": lists["readonly"],
+            "live_view": _bool("homeassistant", t, "live_view", False)}
 
 
 def _services(raw: dict) -> list:
