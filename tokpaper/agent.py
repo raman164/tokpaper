@@ -129,6 +129,50 @@ def disk_usage(mounts: list[str], statvfs: Callable = os.statvfs) -> list[dict[s
     return results
 
 
+_CPU_SENSORS = ("coretemp", "k10temp", "zenpower", "cpu_thermal", "soc_thermal", "cpu-thermal")
+_CPU_LABELS = ("package id 0", "tdie", "tctl", "cpu temp")
+
+
+def cpu_temp(root: str = "/sys/class/hwmon", listdir: Callable = os.listdir, read: Callable | None = None):
+    """CPU temperature in degC from hwmon (Intel coretemp package, AMD k10temp Tdie/Tctl, ARM SoC), or None."""
+    if read is None:
+        def read(path: str) -> str:
+            with open(path) as f:
+                return f.read()
+    best = None
+    try:
+        names = sorted(listdir(root))
+    except OSError:
+        return None
+    for d in names:
+        base = f"{root}/{d}"
+        try:
+            kind = read(f"{base}/name").strip()
+        except OSError:
+            continue
+        if kind not in _CPU_SENSORS:
+            continue
+        temps = {}
+        for i in range(1, 64):
+            try:
+                v = float(read(f"{base}/temp{i}_input").strip()) / 1000.0
+            except (OSError, ValueError):
+                continue
+            try:
+                lab = read(f"{base}/temp{i}_label").strip().lower()
+            except OSError:
+                lab = f"temp{i}"
+            temps[lab] = v
+        if not temps:
+            continue
+        pick = next((temps[l] for l in _CPU_LABELS if l in temps), None)
+        if pick is None:
+            pick = max(temps.values())
+        if -40.0 < pick < 150.0:
+            best = pick if best is None else max(best, pick)  # several CPU packages: report the hottest
+    return round(best, 1) if best is not None else None
+
+
 def collect(
     mounts: list[str] | None = None,
     read: Callable[[str], str] | None = None,
@@ -144,7 +188,7 @@ def collect(
         gpus: Function to get GPU info (defaults to local_gpus)
         
     Returns:
-        {"mem": dict|None, "load": dict|None, "uptime_s": int, "disks": list, "gpus": list}
+        {"mem": dict|None, "load": dict|None, "uptime_s": int, "disks": list, "cpu_temp_c": float|None, "gpus": list}
     """
     if mounts is None:
         mounts = ["/"]
@@ -189,6 +233,12 @@ def collect(
     except Exception:
         pass
     
+    # CPU temperature
+    try:
+        result["cpu_temp_c"] = cpu_temp()
+    except Exception:
+        result["cpu_temp_c"] = None
+
     # GPU info
     try:
         result["gpus"] = gpus()

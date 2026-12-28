@@ -67,6 +67,31 @@ def _():
     assert G.local_gpus(run=lambda a, **k: Bad()) == []
 
 
+@check("parsers", "agent: cpu_temp from hwmon (Intel package, AMD Tdie/Tctl, none, garbage)")
+def _():
+    A = mod("agent")
+    fs = {"/h/hwmon0/name": "nvme\n", "/h/hwmon0/temp1_input": "33850\n",
+          "/h/hwmon1/name": "coretemp\n", "/h/hwmon1/temp1_label": "Package id 0\n", "/h/hwmon1/temp1_input": "45000\n",
+          "/h/hwmon1/temp2_label": "Core 0\n", "/h/hwmon1/temp2_input": "38000\n"}
+
+    def rd(fs):
+        def r(p):
+            if p not in fs:
+                raise OSError(p)
+            return fs[p]
+        return r
+    ls = lambda fs: (lambda root: sorted({p.split("/")[2] for p in fs}))
+    assert A.cpu_temp("/h", ls(fs), rd(fs)) == 45.0
+    amd = {"/h/hwmon2/name": "k10temp", "/h/hwmon2/temp1_label": "Tctl", "/h/hwmon2/temp1_input": "35875",
+           "/h/hwmon2/temp3_label": "Tccd1", "/h/hwmon2/temp3_input": "42250"}
+    assert A.cpu_temp("/h", ls(amd), rd(amd)) == 35.9
+    none = {"/h/hwmon0/name": "nvme", "/h/hwmon0/temp1_input": "33850"}
+    assert A.cpu_temp("/h", ls(none), rd(none)) is None
+    bad = {"/h/hwmon0/name": "coretemp", "/h/hwmon0/temp1_input": "garbage"}
+    assert A.cpu_temp("/h", ls(bad), rd(bad)) is None
+    assert A.cpu_temp("/nonexistent-dir") is None
+
+
 @check("parsers", "prom: labels with escapes/commas, NaN/Inf, timestamps, metric_sum")
 def _():
     P = mod("sources.prom")
@@ -654,7 +679,7 @@ def _():
     assert du == [{"mount": "/", "used_gb": 75.0, "total_gb": 100.0, "pct": 75.0}], du
     def read(p): raise OSError("no proc")
     c = A.collect(mounts=("/",), read=read, statvfs=sv, gpus=lambda: [])
-    assert set(c) == {"mem", "load", "uptime_s", "disks", "gpus"} and c["mem"] is None and c["disks"][0]["pct"] == 75.0
+    assert set(c) == {"mem", "load", "uptime_s", "disks", "cpu_temp_c", "gpus"} and c["mem"] is None and c["disks"][0]["pct"] == 75.0
 
 
 @check("infra", "agent: HTTP server /stats JSON + no-store, 404 elsewhere")

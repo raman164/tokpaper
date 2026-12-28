@@ -205,7 +205,8 @@ def _gpu_entries(snap):
         if h.get("online") is False:
             ents.append({"host": name, "offline": True})
         for g in gpus if h.get("online") is not False else []:
-            ents.append({"host": name, "gpu": g})
+            ents.append({"host": name, "gpu": g, "cpu_temp": num((h.get("stats") or {}).get("cpu_temp_c"))
+                         if isinstance(h.get("stats"), dict) else None})
     return ents
 
 
@@ -225,7 +226,10 @@ def _gpu_card(cv, box, ent, k):
     if temp is not None:
         tw = text(cv, ix1, iy0 - u * 0.2, "%s\u00b0C" % fmt_num(temp), 3.2, "semibold", t.fg, ha="r")
     text(cv, ix0 + u * 3.2, iy0, g.get("name") or "GPU", 2.8, "semibold", t.fg, max_w=W - u * 3.2 - tw - u * 1.5)
-    text(cv, ix0 + u * 3.2, iy0 + u * 3.9, ent["host"], 2.1, "regular", t.dim, max_w=W - u * 3.2)
+    sub = ent["host"]
+    if ent.get("cpu_temp") is not None:
+        sub += " \u00b7 CPU %s\u00b0C" % fmt_num(ent["cpu_temp"])
+    text(cv, ix0 + u * 3.2, iy0 + u * 3.9, sub, 2.1, "regular", t.dim, max_w=W - u * 3.2)
     mh = 2.3 * u * 0.7 + u * 1.5 + 1.7 * u + u * 1.6
     y = iy0 + u * 6.8
     used, tot = num(g.get("mem_used_mb")), num(g.get("mem_total_mb"))

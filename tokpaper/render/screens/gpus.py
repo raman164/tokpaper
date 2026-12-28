@@ -29,6 +29,9 @@ def _entries(snap):
 def _host_line(stats):
     """[(label, value)] from agent stats."""
     bits = []
+    ct = num(get(stats, "cpu_temp_c"))
+    if ct is not None:
+        bits.append(("CPU", "%s\u00b0C" % fmt_num(ct)))
     ram = num(get(stats, "mem", "mem_pct"))
     if ram is not None:
         bits.append(("RAM", "%s%%" % fmt_num(ram)))

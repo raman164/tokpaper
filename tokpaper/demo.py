@@ -91,6 +91,7 @@ def _build() -> dict:
         "mem": {"mem_total_gb": 62.8, "mem_used_gb": 38.2, "mem_pct": 60.8},
         "load": {"load1": 2.1, "load5": 1.8, "load15": 1.5},
         "uptime_s": 864000,
+        "cpu_temp_c": 52.0,
         "disks": [
             {"mount": "/", "used_gb": 120.4, "total_gb": 465.8, "pct": 25.8},
             {"mount": "/data", "used_gb": 3200.1, "total_gb": 8192.0, "pct": 39.1},
