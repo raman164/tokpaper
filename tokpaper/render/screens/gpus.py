@@ -20,15 +20,17 @@ def _entries(snap):
             out.append({"host": name, "kind": "offline"})
         elif gpus:
             for g in gpus:
-                out.append({"host": name, "kind": "gpu", "gpu": g, "stats": stats})
+                out.append({"host": name, "kind": "gpu", "gpu": g, "stats": stats, "wall_w": num(h.get("wall_w"))})
         elif stats:
-            out.append({"host": name, "kind": "host", "stats": stats})
+            out.append({"host": name, "kind": "host", "stats": stats, "wall_w": num(h.get("wall_w"))})
     return out
 
 
-def _host_line(stats):
-    """[(label, value)] from agent stats."""
+def _host_line(stats, wall_w=None):
+    """[(label, value)] from agent stats (+ wall watts from a smart plug)."""
     bits = []
+    if num(wall_w) is not None:
+        bits.append(("WALL", "%s W" % fmt_num(num(wall_w))))
     ct = num(get(stats, "cpu_temp_c"))
     if ct is not None:
         bits.append(("CPU", "%s\u00b0C" % fmt_num(ct)))
@@ -94,7 +96,7 @@ def _gpu_card(cv, box, ent, show_host):
     ix0, iy0, ix1, iy1 = kit.card(cv, box, pad=u * 2.2)
     W, H = ix1 - ix0, iy1 - iy0
     cells = _gpu_cells(g)
-    hl = _host_line(stats) if show_host else []
+    hl = _host_line(stats, ent.get("wall_w")) if show_host else []
     cols = 4 if W >= u * 58 else 2
     rows = 4 // cols
     # flow height in u at scale 1
@@ -137,6 +139,9 @@ def _gpu_card(cv, box, ent, show_host):
         x = ix0
         fy = yy + u * 1.9 * s
         for lab, val in hl:
+            need = text_w(cv, lab, 1.8 * s, "semibold") + u * 1.0 * s + text_w(cv, val, 2.4 * s, "semibold")
+            if x + need > ix1:
+                break  # drop trailing items rather than draw past the card edge
             lw = text(cv, x, fy, lab, 1.8 * s, "semibold", t.dim)
             vw = text(cv, x + lw + u * 1.0 * s, fy - u * 0.2, val, 2.4 * s, "semibold", t.fg)
             x += lw + vw + u * 3.2 * s
@@ -154,7 +159,7 @@ def _simple_card(cv, box, ent):
         return
     _header(cv, ix0, iy0, ix1, s, ent["host"], "no GPU", "ok")
     y = iy0 + u * 8.4 * s
-    for lab, val in _host_line(ent.get("stats")):
+    for lab, val in _host_line(ent.get("stats"), ent.get("wall_w")):
         text(cv, ix0, y, lab, 1.8 * s, "semibold", t.dim)
         text(cv, ix0 + u * 9 * s, y - u * 0.3, val, 2.6 * s, "semibold", t.fg)
         y += u * 3.6 * s

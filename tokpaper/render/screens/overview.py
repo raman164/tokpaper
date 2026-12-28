@@ -206,7 +206,7 @@ def _gpu_entries(snap):
             ents.append({"host": name, "offline": True})
         for g in gpus if h.get("online") is not False else []:
             ents.append({"host": name, "gpu": g, "cpu_temp": num((h.get("stats") or {}).get("cpu_temp_c"))
-                         if isinstance(h.get("stats"), dict) else None})
+                         if isinstance(h.get("stats"), dict) else None, "wall_w": num(h.get("wall_w"))})
     return ents
 
 
@@ -229,6 +229,8 @@ def _gpu_card(cv, box, ent, k):
     sub = ent["host"]
     if ent.get("cpu_temp") is not None:
         sub += " \u00b7 CPU %s\u00b0C" % fmt_num(ent["cpu_temp"])
+    if ent.get("wall_w") is not None:
+        sub += " \u00b7 %s W wall" % fmt_num(ent["wall_w"])
     text(cv, ix0 + u * 3.2, iy0 + u * 3.9, sub, 2.1, "regular", t.dim, max_w=W - u * 3.2)
     mh = 2.3 * u * 0.7 + u * 1.5 + 1.7 * u + u * 1.6
     y = iy0 + u * 6.8

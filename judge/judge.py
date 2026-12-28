@@ -217,7 +217,7 @@ def _():
     env = {"HA_TOK": "eyJsecret.token.value"}
     c = C.load_config(text='[homeassistant]\nurl = "http://192.0.2.40:8123/"\ntoken = "env:HA_TOK"\nentities = ["light.a", "sensor.b"]\n', environ=env)
     assert c["homeassistant"] == {"url": "http://192.0.2.40:8123", "token": "eyJsecret.token.value", "token_ref": "env:HA_TOK",
-                                  "verify_tls": True, "entities": ["light.a", "sensor.b"], "control": False, "protect": [], "readonly": [], "live_view": False}, c["homeassistant"]
+                                  "verify_tls": True, "entities": ["light.a", "sensor.b"], "control": False, "protect": [], "readonly": [], "hide": [], "live_view": False}, c["homeassistant"]
     txt = C.config_to_toml(c); assert "eyJsecret" not in txt and C.load_config(text=txt, environ=env) == c
     assert C.load_config(text="")["homeassistant"] is None
     for bad, key in (('[homeassistant]\nurl = "ftp://x"\ntoken = "a"\n', "homeassistant.url"), ('[homeassistant]\nurl = "http://x"\n', "homeassistant.token"),
@@ -245,6 +245,72 @@ def _():
                  clock=_Clock(), local_gpus=lambda: [], ha_fetch=ha_fetch)
     assert hub3.snapshot()["home"]["totals"]["count"] == 17
     assert H.Hub(C.load_config(text=""), clock=_Clock(), local_gpus=lambda: []).snapshot()["home"] is None
+
+
+@check("core", "plugs: host power_entity/switch_entity config, plug_watts W/kW/garbage, hub adds wall_w + plug, screens show it")
+def _():
+    C = mod("config"); H = mod("hub")
+    base = '[[hosts]]\nname = "rig"\naddress = "192.0.2.9"\ngpu = "agent"\n'
+    c = C.load_config(text=base + 'power_entity = "sensor.rig_plug_power"\nswitch_entity = "switch.rig_plug"\n'
+                      '[homeassistant]\nurl = "http://192.0.2.40"\ntoken = "tok-secret"\n')
+    assert c["hosts"][0]["power_entity"] == "sensor.rig_plug_power" and c["hosts"][0]["switch_entity"] == "switch.rig_plug"
+    assert C.load_config(text=C.config_to_toml(c)) == c
+    assert C.load_config(text=base)["hosts"][0]["power_entity"] is None and "power_entity" not in C.config_to_toml(C.load_config(text=base))
+    for bad, key in ((base + 'power_entity = "switch.x"\n', "hosts[0].power_entity"), (base + 'switch_entity = "sensor.x"\n', "hosts[0].switch_entity"),
+                     (base + 'power_entity = "sensor."\n', "hosts[0].power_entity"), (base + 'power_entity = 5\n', "hosts[0].power_entity")):
+        try:
+            C.load_config(text=bad); raise AssertionError("accepted " + bad)
+        except C.ConfigError as ex:
+            assert str(ex).startswith(key), (bad, str(ex))
+    pw = H.plug_watts
+    assert pw({"state": "413.1", "attributes": {"unit_of_measurement": "W"}}) == 413.1
+    assert pw({"state": "0.145", "attributes": {"unit_of_measurement": "kW"}}) == 145.0
+    assert pw({"state": "99.94"}) == 99.9
+    for g in (None, {}, {"state": "unavailable"}, {"state": "unknown"}, {"state": "nan"}, {"state": "-3"}, {"state": "inf"}, {"state": None}, "x"):
+        assert pw(g) is None, g
+    states = [{"entity_id": "sensor.rig_plug_power", "state": "413.1", "attributes": {"unit_of_measurement": "W"}},
+              {"entity_id": "switch.rig_plug", "state": "on", "attributes": {}}]
+    stats = {"gpus": [{"index": 0, "name": "RTX 3090", "temp_c": 60, "util_pct": 90, "mem_used_mb": 20000, "mem_total_mb": 24576,
+                       "power_w": 279, "power_limit_w": 350, "fan_pct": 50}], "mem": None, "load": None, "disks": [], "cpu_temp_c": 70.0}
+    mk = lambda st: H.Hub(c, fetch_text=lambda u: (_ for _ in ()).throw(OSError("x")), fetch_json=lambda u: stats, clock=_Clock(),
+                          local_gpus=lambda: [], ha_fetch=lambda u, t, v: (st, None))
+    h = mk(states).snapshot()["hosts"][0]
+    assert h["wall_w"] == 413.1 and h["plug"] == "on", h
+    h = mk([dict(states[0], state="unavailable"), dict(states[1], state="unavailable")]).snapshot()["hosts"][0]
+    assert h["wall_w"] is None and h["plug"] is None, h
+    def boom(u, t, v): raise OSError("401 tok-secret")
+    s = H.Hub(c, fetch_text=lambda u: "", fetch_json=lambda u: stats, clock=_Clock(), local_gpus=lambda: [], ha_fetch=boom).snapshot()
+    assert s["hosts"][0]["wall_w"] is None and s["hosts"][0]["online"] and "tok-secret" not in json.dumps(s)
+    c0 = C.load_config(text=base)
+    s0 = H.Hub(c0, fetch_text=lambda u: "", fetch_json=lambda u: stats, clock=_Clock(), local_gpus=lambda: []).snapshot()
+    assert "wall_w" not in s0["hosts"][0] and "plug" not in s0["hosts"][0] and "plugs" not in s0["errors"]
+    G = mod("render.screens.gpus"); O = mod("render.screens.overview")
+    assert any(l == "WALL" and v.startswith("413") and v.endswith(" W") for l, v in G._host_line(stats, 413.1)) and not any(l == "WALL" for l, _ in G._host_line(stats))
+    snap = mk(states).snapshot()
+    assert O._gpu_entries(snap)[0]["wall_w"] == 413.1 and G._entries(snap)[0]["wall_w"] == 413.1
+    R = mod("render")
+    for scr in ("overview", "gpus"):
+        a = R.to_png(R.render(scr, snap, w=1072, h=1448, now=_now())); b = R.to_png(R.render(scr, dict(snap, hosts=[dict(snap["hosts"][0], wall_w=None)]), w=1072, h=1448, now=_now()))
+        assert a != b, scr
+
+
+@check("core", "homeassistant.hide: hidden entities leave the home items + totals; bad value rejected")
+def _():
+    C = mod("config"); H = mod("hub")
+    states = json.loads(fx("ha_states.json"))
+    c = C.load_config(text='[homeassistant]\nurl = "http://192.0.2.40"\ntoken = "t"\n')
+    mk = lambda cfg: H.Hub(cfg, fetch_text=lambda u: "", fetch_json=lambda u: {}, clock=_Clock(), local_gpus=lambda: [],
+                           ha_fetch=lambda u, t, v: (states, fx("ha_areas.txt"))).snapshot()["home"]
+    full = mk(c); victim = full["items"][0]["entity_id"]
+    c2 = C.load_config(text='[homeassistant]\nurl = "http://192.0.2.40"\ntoken = "t"\nhide = ["%s"]\n' % victim)
+    assert c2["homeassistant"]["hide"] == [victim] and C.load_config(text=C.config_to_toml(c2)) == c2
+    part = mk(c2)
+    assert victim not in [i["entity_id"] for i in part["items"]] and len(part["items"]) == len(full["items"]) - 1
+    assert part["totals"]["count"] == full["totals"]["count"] - 1
+    try:
+        C.load_config(text='[homeassistant]\nurl = "http://x"\ntoken = "t"\nhide = "x"\n'); raise AssertionError("accepted")
+    except C.ConfigError as ex:
+        assert str(ex).startswith("homeassistant.hide")
 
 
 @check("screens-b", "home screen: sizes/themes, empty home message, error state, demo has a home")
@@ -746,7 +812,8 @@ def _():
     assert set(c) == {"server", "weather", "hosts", "engines", "proxmox", "services", "homeassistant"}
     assert c["server"] == {"name": __import__("socket").gethostname().strip()[:40] or "tokpaper", "host": "0.0.0.0", "port": 8095, "refresh_s": 10, "screens": None, "setup_pin": None}, c["server"]
     assert c["weather"] == {"name": "Springfield", "lat": 39.8, "lon": -89.6, "units": "metric"}
-    assert c["hosts"][1] == {"name": "nas", "address": "192.0.2.11", "gpu": "none", "agent_port": 9077}
+    assert c["hosts"][1] == {"name": "nas", "address": "192.0.2.11", "gpu": "none", "agent_port": 9077,
+                             "power_entity": None, "switch_entity": None}
     assert c["engines"][0]["url"] == "http://192.0.2.10:8000" and c["engines"][1]["kind"] == "ollama"
     assert c["proxmox"] == {"url": "https://192.0.2.20:8006", "token_id": "monitor@pve!tokpaper", "token_secret": "abc",
                             "verify_tls": True, "node": None, "token_secret_ref": "env:PVE_SECRET"}

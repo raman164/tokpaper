@@ -100,7 +100,7 @@ def _build() -> dict:
     }
 
     hosts = [
-        {"name": "gpu-box", "online": True, "gpus": gpus_a, "stats": stats_a},
+        {"name": "gpu-box", "online": True, "gpus": gpus_a, "stats": stats_a, "wall_w": 412.6, "plug": "on"},
         {"name": "nas", "online": True, "gpus": gpus_b, "stats": None},
         {"name": "edge-box", "online": True, "gpus": [], "stats": None},
     ]

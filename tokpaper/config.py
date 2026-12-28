@@ -14,11 +14,11 @@ class ConfigError(ValueError):
 
 _SERVER_KEYS = {"name", "host", "port", "refresh_s", "screens", "setup_pin"}
 _WEATHER_KEYS = {"name", "lat", "lon", "units"}
-_HOST_KEYS = {"name", "address", "gpu", "agent_port"}
+_HOST_KEYS = {"name", "address", "gpu", "agent_port", "power_entity", "switch_entity"}
 _ENGINE_KEYS = {"name", "kind", "url"}
 _PROXMOX_KEYS = {"url", "token_id", "token_secret", "verify_tls", "node"}
 _SERVICE_KEYS = {"name", "group", "check", "host", "port", "url", "timeout_s"}
-_HA_KEYS = {"url", "token", "verify_tls", "entities", "control", "protect", "readonly", "live_view"}
+_HA_KEYS = {"url", "token", "verify_tls", "entities", "control", "protect", "readonly", "live_view", "hide"}
 _TOP_KEYS = {"server", "weather", "hosts", "engines", "proxmox", "services", "homeassistant"}
 
 
@@ -193,8 +193,18 @@ def _hosts(raw: dict) -> list:
         if gpu not in ("none", "local", "agent"):
             raise ConfigError(f"{p}.gpu: must be one of none, local, agent")
         out.append({"name": name, "address": _str(p, t, "address", required=True), "gpu": gpu,
-                    "agent_port": _int(p, t, "agent_port", 9077, 1, 65535)})
+                    "agent_port": _int(p, t, "agent_port", 9077, 1, 65535),
+                    "power_entity": _entity(p, t, "power_entity", "sensor."),
+                    "switch_entity": _entity(p, t, "switch_entity", "switch.")})
     return out
+
+
+def _entity(path: str, t: dict, key: str, prefix: str) -> str | None:
+    """Optional Home Assistant entity id that must live in `prefix` (e.g. "sensor.")."""
+    v = _str(path, t, key)
+    if v is not None and (not v.startswith(prefix) or len(v) <= len(prefix) or " " in v):
+        raise ConfigError(f"{path}.{key}: must be a Home Assistant entity id starting with {prefix}")
+    return v
 
 
 def _engines(raw: dict) -> list:
@@ -248,7 +258,7 @@ def _homeassistant(raw: dict, env) -> dict | None:
     if ents is not None and (not isinstance(ents, list) or not all(isinstance(e, str) and e.strip() for e in ents)):
         raise ConfigError("homeassistant.entities: must be a list of entity id strings")
     lists = {}
-    for key in ("protect", "readonly"):
+    for key in ("protect", "readonly", "hide"):
         v = t.get(key, [])
         if not isinstance(v, list) or not all(isinstance(e, str) and e.strip() for e in v):
             raise ConfigError(f"homeassistant.{key}: must be a list of entity id strings")
@@ -256,7 +266,7 @@ def _homeassistant(raw: dict, env) -> dict | None:
     return {"url": url, "token": token, "token_ref": ref, "verify_tls": _bool("homeassistant", t, "verify_tls", True),
             "entities": [e.strip() for e in ents] if ents else None,
             "control": _bool("homeassistant", t, "control", False),
-            "protect": lists["protect"], "readonly": lists["readonly"],
+            "protect": lists["protect"], "readonly": lists["readonly"], "hide": lists["hide"],
             "live_view": _bool("homeassistant", t, "live_view", False)}
 
 

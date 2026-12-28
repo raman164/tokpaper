@@ -58,6 +58,20 @@ def _ha_call(url: str, token: str, verify_tls: bool, domain: str, service: str, 
         return json.loads(resp.read(1 << 20).decode("utf-8", errors="replace") or "null")
 
 
+def plug_watts(state) -> float | None:
+    """Watts from a Home Assistant power sensor state (W or kW); None when unknown/unavailable."""
+    if not isinstance(state, dict):
+        return None
+    try:
+        v = float(state.get("state"))
+    except (TypeError, ValueError):
+        return None
+    if v != v or v < 0 or v == float("inf"):
+        return None
+    unit = str((state.get("attributes") or {}).get("unit_of_measurement") or "W").strip()
+    return round(v * 1000.0 if unit == "kW" else v, 1)
+
+
 def _msg(exc: BaseException) -> str:
     return (str(exc) or type(exc).__name__)[:200]
 
@@ -174,6 +188,7 @@ class Hub:
             return None
         try:
             states, areas = self.ha_fetch(ha["url"], ha["token"], ha.get("verify_tls", True))
+            self._ha_states = {s.get("entity_id"): s for s in states if isinstance(s, dict)} if isinstance(states, list) else {}
             home = homeassistant.ha_summary(states, homeassistant.parse_areas(areas), ha.get("entities"))
             self._security = homeassistant.security_summary(states)
             if self._security is not None and self.cams is not None:
@@ -191,6 +206,12 @@ class Hub:
                 if len(kept) != len(home["items"]):
                     home = dict(home, items=kept, totals=homeassistant._totals(kept),
                                 areas=sorted({i["area"] for i in kept if i["area"]}))
+            hide = set(ha.get("hide") or ())
+            if hide:
+                kept = [i for i in home["items"] if i["entity_id"] not in hide]
+                if len(kept) != len(home["items"]):
+                    home = dict(home, items=kept, totals=homeassistant._totals(kept),
+                                areas=sorted({i["area"] for i in kept if i["area"]}))
             readonly, protect = set(ha.get("readonly") or ()), set(ha.get("protect") or ())
             for item in home["items"]:
                 item["guard"] = "readonly" if item["entity_id"] in readonly else "confirm" if item["entity_id"] in protect else None
@@ -203,6 +224,7 @@ class Hub:
             errors["homeassistant"] = msg
             self._security = None
             self._frontdoor = None
+            self._ha_states = {}
             return None
 
     def _front_door(self, ha):
@@ -241,6 +263,18 @@ class Hub:
                 msg = msg.replace(ha["token"], "***")
             raise RuntimeError(msg) from None
 
+    def _attach_plugs(self, hosts: list) -> None:
+        """Add `wall_w` (watts at the wall, from a smart plug) and `plug` ("on"/"off"/None) to configured hosts."""
+        states = getattr(self, "_ha_states", None) or {}
+        by_name = {h["name"]: h for h in self.config.get("hosts", [])}
+        for host in hosts:
+            cfg = by_name.get(host.get("name")) or {}
+            if not (cfg.get("power_entity") or cfg.get("switch_entity")):
+                continue
+            host["wall_w"] = plug_watts(states.get(cfg.get("power_entity"))) if cfg.get("power_entity") else None
+            sw = states.get(cfg.get("switch_entity")) if cfg.get("switch_entity") else None
+            host["plug"] = sw.get("state") if isinstance(sw, dict) and sw.get("state") in ("on", "off") else None
+
     # -- public --------------------------------------------------------------------------------
     def snapshot(self) -> dict:
         """Collect everything once. Never raises: failures become entries in `errors`."""
@@ -263,6 +297,10 @@ class Hub:
                 snap[key] = fn()
             except Exception as exc:  # noqa: BLE001
                 errors[key] = _msg(exc)
+        try:
+            self._attach_plugs(snap["hosts"])
+        except Exception as exc:  # noqa: BLE001
+            errors["plugs"] = _msg(exc)
         self._prev_engines = {e["name"]: e for e in snap["engines"]}
         self._prev_ts = now
         return snap
