@@ -86,8 +86,12 @@ def _tiles(home):
     pw = num(tot.get("power_w"))
     if pw is not None:
         out.append(("Power", fmt_num(pw, 0 if pw >= 100 else 1), "W", "accent", None))
-    temp = next((i for i in items if i.get("kind") == "temperature" and i.get("area") and i.get("available") is not False
+    # A thermostat reads the whole house, so it wins over a single room's sensor
+    temp = next((i for i in items if i.get("kind") == "climate" and i.get("available") is not False
                  and num(i.get("value")) is not None), None)
+    if temp is None:
+        temp = next((i for i in items if i.get("kind") == "temperature" and i.get("area") and i.get("available") is not False
+                     and num(i.get("value")) is not None), None)
     if temp is None:
         temp = next((i for i in items if i.get("kind") == "temperature" and num(i.get("value")) is not None), None)
     if temp is not None:
